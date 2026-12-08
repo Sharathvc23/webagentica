@@ -105,6 +105,22 @@ describe("a declared, approved, bound tool runs through the generic runtime", ()
     expect(() => toolHandlers([{ ...binding, binding_sha256: bindingDigest(describeDefinition(retargeted)) }], { definitions: [retargeted] })).toThrow(/no longer serves/u);
   });
 
+  it("checks a binding with the describe options the plan was frozen with: a configured credential is not stale", async () => {
+    const { pkg } = await echoPackage();
+    const definition: ToolImplementationDefinition = { ...definitionFor(pkg, ECHO_TOOL), credential: { kind: "env", name: "ECHO_TOKEN" } };
+    const describe = { credentialConfigured: () => true };
+    // A host that marks the credential configured when it freezes the plan (the Chrome CLI with
+    // --tool-credential) must hand the broker the same options, or the digest it recomputes differs.
+    const frozen = { ...planBindingFor(pkg, definition), binding_sha256: bindingDigest(describeDefinition(definition, describe)) };
+    expect(() => toolHandlers([frozen], { definitions: [definition], builtins: ECHO_BUILTINS, describe })).not.toThrow();
+    try {
+      toolHandlers([frozen], { definitions: [definition], builtins: ECHO_BUILTINS });
+      expect.unreachable();
+    } catch (error) {
+      expect((error as AdapterError).code).toBe("tool_binding_stale");
+    }
+  });
+
   it("an output that fails the package schema fails the run; a host refusal keeps its code as tool_error", async () => {
     const { pkg } = await echoPackage();
     const definition = definitionFor(pkg, ECHO_TOOL);

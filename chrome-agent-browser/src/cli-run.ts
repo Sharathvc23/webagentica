@@ -215,10 +215,13 @@ export async function bindLive(pkg: Package, parsed: ReturnType<typeof parseArgu
   const credentialOverrides = parsed.list("--tool-credential");
   if (credentialOverrides.length > 0) definitions = applyCredentialOverrides(definitions, credentialOverrides);
   const credentials = (credential: CredentialSource): string | null => (credential.kind === "env" ? (process.env[credential.name] ?? null) : null);
+  // The plan freezes each binding's digest with these options and the broker recomputes it with
+  // the same ones; a configured credential described one way and checked another is a stale binding.
+  const describe = { credentialConfigured: (credential: CredentialSource) => credentials(credential) !== null };
   const registry = await normalizeRegistry({
     schema: REGISTRY_SCHEMA,
     host: { runtime: HOST_RUNTIME, runtime_version: CORE_VERSION, source: bindingsPath ? `${chromeRegistry.host.source}; remote tools from the operator bindings file` : chromeRegistry.host.source, captured_at: now.toISOString(), agent_id: null },
-    bindings: definitions.map((definition) => describeDefinition(definition, { credentialConfigured: (credential) => credentials(credential) !== null })),
+    bindings: definitions.map((definition) => describeDefinition(definition, describe)),
     notes: chromeRegistry.notes,
   });
   const approvals = Object.fromEntries(Object.keys(pkg.tools).map((toolId) => [toolId, approved.includes(toolId)]));
@@ -229,7 +232,7 @@ export async function bindLive(pkg: Package, parsed: ReturnType<typeof parseArgu
   const deps: SessionDeps = {
     archive: bytes,
     router,
-    tools: { definitions, transport: nodeTransport({ allowLoopbackHttp: false }), credentials, pacer: new Pacer(), observe },
+    tools: { definitions, transport: nodeTransport({ allowLoopbackHttp: false }), credentials, describe, pacer: new Pacer(), observe },
     resolver: store,
     compute: nodeComputeEngine(),
   };
