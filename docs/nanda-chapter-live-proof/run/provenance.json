@@ -1,0 +1,7 @@
+{
+  "profile": "workflow.v0",
+  "interpreter": "chrome-agent-browser.workflow.Workflow",
+  "package_id": "org.projectnanda.chapter.bayarea-nanda-chapter",
+  "package_digest": "5c2ed55c58bf78fa5d679b3d0ecb5990fb7541c8775d3e7228530d4b815da3b4",
+  "synthetic": false
+}

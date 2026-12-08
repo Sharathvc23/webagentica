@@ -1,0 +1,34 @@
+{
+  "tokens": 0,
+  "reserved_tokens": 0,
+  "remote_calls": 1,
+  "tool_calls": {
+    "ask-chapter": 1
+  },
+  "peak_parallel_workers": 1,
+  "workers": {
+    "coordinator": {
+      "tokens": 0,
+      "remote_calls": 0,
+      "tool_calls": {}
+    },
+    "Asker:1": {
+      "tokens": 0,
+      "remote_calls": 1,
+      "tool_calls": {
+        "ask-chapter": 1
+      }
+    }
+  },
+  "limits": {
+    "approval_threshold_tokens": null,
+    "estimated_cost_usd": null,
+    "estimated_tokens": 0,
+    "hard_tokens": 1,
+    "max_calls_per_tool": {
+      "ask-chapter": 1
+    },
+    "max_parallel_workers": 1,
+    "max_remote_calls": 1
+  }
+}

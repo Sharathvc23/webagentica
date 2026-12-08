@@ -1,0 +1,314 @@
+{
+  "schema": "chrome-agent-browser-run-record-v0",
+  "runId": "run_35328711ec664b5b98cf4c9ace7a151c",
+  "sessionId": "35d5088ae7b54f46b8953688",
+  "runPlanId": "rp_8b4723e2fbcd4f609a932a0ec1cf3dc6",
+  "runPlanSha256": "42ad597118b79cc1a2c4936d8d2c678f4cfaf1771e945afbfbecebd13618150d",
+  "runInvocationSha256": "bba1b34b70fb6f645f92cb3fca6370ad7d47ee14204981c721a407666ba0bf94",
+  "inputSha256": "9944bf586462b0c34577d2c08e9919d441ab526413c91ac56679629e6ecba862",
+  "status": "completed",
+  "createdAt": "2026-12-08T20:44:00.292Z",
+  "startedAt": "2026-12-08T20:44:00.567Z",
+  "endedAt": "2026-12-08T20:44:05.443Z",
+  "durationMs": 4876,
+  "package": {
+    "packageId": "org.projectnanda.chapter.bayarea-nanda-chapter",
+    "name": "@bayarea NANDA Chapter",
+    "version": "0.1.1",
+    "digest": "5c2ed55c58bf78fa5d679b3d0ecb5990fb7541c8775d3e7228530d4b815da3b4",
+    "archiveSha256": "eee75bab0fbf59c01c9eff2f7335d82b2904400cae26cf52de0a85e95acee535",
+    "executionProfile": "workflow.v0"
+  },
+  "selectedModel": {
+    "hostModelId": "anthropic/claude-haiku-4-5-20251001",
+    "providerId": "anthropic",
+    "modelId": "claude-haiku-4-5-20251001",
+    "displayName": "Claude Haiku 4.5",
+    "local": false
+  },
+  "model": {
+    "planned": "anthropic/claude-haiku-4-5-20251001",
+    "invoked": [],
+    "calls": 0,
+    "allCallsUsedPlannedModel": false,
+    "providers": [],
+    "responseModels": []
+  },
+  "grants": {
+    "decisions": [
+      {
+        "permissionId": "memory.session",
+        "decision": "session"
+      },
+      {
+        "permissionId": "model.route",
+        "decision": "session"
+      },
+      {
+        "permissionId": "network.chapter",
+        "decision": "session"
+      }
+    ],
+    "grantedPermissionIds": [
+      "memory.session",
+      "model.route",
+      "network.chapter"
+    ]
+  },
+  "resources": [],
+  "limits": {
+    "host": {
+      "totalTokens": 120000,
+      "maxRemoteCalls": 32,
+      "maxParallelWorkers": 3,
+      "maxOutputTokensPerCall": 16000,
+      "runTimeoutSeconds": 600,
+      "modelCallTimeoutSeconds": 300
+    },
+    "effectiveDeadlineSeconds": 120
+  },
+  "usage": {
+    "tokens": 0,
+    "remoteCalls": 1,
+    "peakParallelWorkers": 1,
+    "toolCalls": 1,
+    "limits": {
+      "hardTokens": 1,
+      "maxRemoteCalls": 1,
+      "maxParallelWorkers": 1
+    },
+    "workers": [
+      {
+        "worker": "coordinator",
+        "tokens": 0,
+        "remoteCalls": 0
+      },
+      {
+        "worker": "Asker:1",
+        "tokens": 0,
+        "remoteCalls": 1
+      }
+    ]
+  },
+  "cost": {
+    "status": "unknown",
+    "totalUsd": null,
+    "calls": 0,
+    "callsWithReportedCost": 0
+  },
+  "audit": {
+    "events": 24,
+    "chainValid": true,
+    "finalHash": "0b7bad20b10b74e9fc684989f6e826e55ed85ce401e1db4a5cd6da88a5fd4e0f",
+    "actions": [
+      {
+        "action": "budget.updated",
+        "count": 2
+      },
+      {
+        "action": "delegation.checked",
+        "count": 1
+      },
+      {
+        "action": "memory.cleared",
+        "count": 1
+      },
+      {
+        "action": "node.completed",
+        "count": 2
+      },
+      {
+        "action": "node.started",
+        "count": 2
+      },
+      {
+        "action": "permission.checked",
+        "count": 4
+      },
+      {
+        "action": "runtime.started",
+        "count": 1
+      },
+      {
+        "action": "state.committed",
+        "count": 2
+      },
+      {
+        "action": "tool.called",
+        "count": 1
+      },
+      {
+        "action": "tool.completed",
+        "count": 1
+      },
+      {
+        "action": "tool.dispatched",
+        "count": 1
+      },
+      {
+        "action": "tool.settled",
+        "count": 1
+      },
+      {
+        "action": "worker.completed",
+        "count": 1
+      },
+      {
+        "action": "worker.spawned",
+        "count": 1
+      },
+      {
+        "action": "worker.started",
+        "count": 1
+      },
+      {
+        "action": "workflow.completed",
+        "count": 1
+      },
+      {
+        "action": "workflow.started",
+        "count": 1
+      }
+    ],
+    "workers": [
+      "Asker:1",
+      "coordinator"
+    ],
+    "workersSpawned": 1,
+    "nodesCompleted": 2,
+    "modelCalls": 0,
+    "toolCalls": 1,
+    "tasksCalled": []
+  },
+  "outputSha256": "a3ce928406c25c88aaf934f8f8efed9f2041a2084bedc283bc3a7a9ae26c4118",
+  "artifacts": [
+    {
+      "name": "result.json",
+      "bytes": 19360,
+      "sha256": "a2680543ccb82e408575e1f1c836478b9143e6bb3858ba0b77d6611b3ebee922"
+    },
+    {
+      "name": "audit.json",
+      "bytes": 14840,
+      "sha256": "6c314dac6daa4d9d9bd19a5b472d65fddbd6a681dc78321e53b3aaefd013c3cb"
+    },
+    {
+      "name": "usage.json",
+      "bytes": 628,
+      "sha256": "bde371b9156a56810398bab1b54acaee37955861e8f73827b443ea2e72376402"
+    },
+    {
+      "name": "provenance.json",
+      "bytes": 266,
+      "sha256": "0d3d714b9f35fbbb13b0dd660ffe4be850ebf27a5fa0463b3080d4093fa275f7"
+    },
+    {
+      "name": "answer.md",
+      "bytes": 905,
+      "sha256": "371a9ade2f3fdeee9022336a629bb87d0e0c5f93dacca5350cc48f64771b797a"
+    },
+    {
+      "name": "source.json",
+      "bytes": 279,
+      "sha256": "73de108c717a639c23348af943128f102cd1ed1e86221484379cbd9cd3e89c52"
+    }
+  ],
+  "host": {
+    "runtime": "chrome-agent-browser",
+    "runtimeVersion": "0.6.0",
+    "verifiedVersion": "0.6.0",
+    "versionVerified": true
+  },
+  "deadlineExceeded": false,
+  "cancelRequested": false,
+  "errorCode": null,
+  "errorDetail": null,
+  "revalidated": [
+    "preflight_ready",
+    "once_not_spent",
+    "receipt_outlasts_run_deadline",
+    "artifact:archive_sha256",
+    "artifact:container",
+    "artifact:integrity",
+    "artifact:schema",
+    "artifact:package_digest",
+    "artifact:package_identity",
+    "artifact:publisher_signature",
+    "artifact:signer_fingerprint",
+    "artifact:execution_profile",
+    "tool_bindings:1",
+    "model_still_available",
+    "input_bytes:91",
+    "input_bytes:91",
+    "runner:archive_sha256",
+    "runner:container",
+    "runner:integrity",
+    "runner:schema",
+    "runner:package_digest",
+    "runner:package_identity",
+    "runner:publisher_signature",
+    "runner:signer_fingerprint",
+    "runner:execution_profile",
+    "runner:tool_handlers:1",
+    "runner:tool_bound:ask-chapter"
+  ],
+  "packageExecution": {
+    "workflowInstantiated": true,
+    "packageInstructionsLoaded": true,
+    "toolHandlersInstalled": 1,
+    "toolCalls": 1
+  },
+  "task": {
+    "inputBytes": 91,
+    "attachments": []
+  },
+  "progress": {
+    "events": 24,
+    "last_action": "memory.cleared",
+    "active_nodes": [],
+    "completed_nodes": [
+      "ask",
+      "output"
+    ],
+    "failed_nodes": [],
+    "skipped_nodes": [],
+    "nodes_completed": 2,
+    "steps_completed": 0,
+    "workers_spawned": 1,
+    "workers_active": 0,
+    "peak_parallel_workers": 1,
+    "active_workers": [],
+    "model_calls_started": 0,
+    "model_calls_completed": 0,
+    "tool_calls_started": 1,
+    "tool_calls_completed": 1,
+    "tokens": 0,
+    "remote_calls": 1,
+    "workers": [
+      {
+        "id": "Asker:1",
+        "role": "Asker",
+        "node": "ask",
+        "state": "completed",
+        "model_calls": 0,
+        "tool_calls": 1,
+        "duration_ms": 4856
+      }
+    ]
+  },
+  "tools": [
+    {
+      "toolId": "ask-chapter",
+      "bindingId": "chrome:json_http:ask-chapter:1",
+      "bindingSha256": "6c991e52c9ea41a18a2092293233ce085fe24b154d6771bbbd3cfb77296b3890",
+      "remote": true,
+      "calls": 1,
+      "displayName": "ask-chapter: one HTTPS POST to https://runtime.stellarminds.ai/api/agents/c757a7e1-bba8-4138-bea4-d22dc377e2ea/api/v1/ask",
+      "retries": 0,
+      "fallbackAnswers": 0
+    }
+  ],
+  "failure": null,
+  "origin": "live",
+  "memory": null
+}

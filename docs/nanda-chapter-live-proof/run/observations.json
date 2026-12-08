@@ -1,0 +1,17 @@
+{
+  "run_id": "run_35328711ec664b5b98cf4c9ace7a151c",
+  "recording": true,
+  "observations": [
+    {
+      "run_id": "run_35328711ec664b5b98cf4c9ace7a151c",
+      "at": "2026-12-08T20:44:00.583Z",
+      "kind": "tool",
+      "subject": "ask-chapter",
+      "url": "https://runtime.stellarminds.ai/api/agents/c757a7e1-bba8-4138-bea4-d22dc377e2ea/api/v1/ask",
+      "body_sha256": "9944bf586462b0c34577d2c08e9919d441ab526413c91ac56679629e6ecba862",
+      "body_bytes": 91,
+      "body": "{\"question\":\"How do I join the Bay Area chapter, and what will the chapter know about me?\"}",
+      "id": 1
+    }
+  ]
+}

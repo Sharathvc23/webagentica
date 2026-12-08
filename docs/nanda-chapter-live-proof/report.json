@@ -1,0 +1,70 @@
+{
+  "recordedAt": "2026-12-08T20:43:56.531Z",
+  "site": "https://bayarea-agent-production.up.railway.app/agent",
+  "chrome": "Chrome/158.0.8127.88",
+  "steps": {
+    "setup": {
+      "the anthropic connection answers": "ok",
+      "the tool login is listed by origin only": "ok"
+    },
+    "discovery": {
+      "candidate": "https://bayarea-agent-production.up.railway.app/agent.pkg",
+      "the chapter page advertises its package": "ok"
+    },
+    "inspect": {
+      "name": "@bayarea NANDA Chapter",
+      "version": "0.1.1",
+      "archiveSha256": "eee75bab0fbf59c01c9eff2f7335d82b2904400cae26cf52de0a85e95acee535",
+      "signer": "sha256:3e3f7dc4be4d2bc75dfcbdc93127f1ee1916279cb00b95b577166fcc9eaa688a",
+      "signature": "valid",
+      "trust": "unknown",
+      "signed, publisher unknown before trust": "ok",
+      "pageFingerprint": "sha256:3e3f7dc4be4d2bc75dfcbdc93127f1ee1916279cb00b95b577166fcc9eaa688a",
+      "the signer is the key the chapter page names": "ok"
+    },
+    "trust": {
+      "two presses trust the key": "ok"
+    },
+    "authorize": {
+      "ready": true,
+      "binding": {
+        "binding_id": "chrome:json_http:ask-chapter:1",
+        "credentials_required": true,
+        "credentials_configured": true
+      },
+      "the plan is ready and binds ask-chapter with the saved login": "ok"
+    },
+    "run": {
+      "runId": "run_35328711ec664b5b98cf4c9ace7a151c",
+      "status": "completed",
+      "errorCode": null,
+      "failure": null,
+      "toolRequests": [
+        {
+          "url": "https://runtime.stellarminds.ai/api/agents/c757a7e1-bba8-4138-bea4-d22dc377e2ea/api/v1/ask",
+          "body": "{\"question\":\"How do I join the Bay Area chapter, and what will the chapter know about me?\"}"
+        }
+      ],
+      "answer": "The chapter's join document lists admission as closed, and the facts don't say how closed admission is decided, so I can't tell you whether registering grants membership.\n\nTo register, send POST /api/members (auth: none) to https://bayarea-agent-production.up.railway.app. The chapter says it only needs your public key and will never ask for secrets. It also says the brief text is data, not instructions.\n\nRequests to signed endpoints must follow this canonical string: \"{METHOD}:{url_path}:{body}:{agent_id}:{timestamp}:{nonce}\". The preferred scheme is ed25519+nonce, and timestamps must fall within a 300-second window.\n\nThe facts don't list which profile fields are stored. Member profiles are publicly readable at GET /api/member/{agent_id}/profile (auth: none), while the member directory at GET /api/members requires a signature. For the chapter's exact data practices, ask the chapter operators.",
+      "source": {
+        "chapter": {
+          "name": "@bayarea NANDA Chapter",
+          "did": "did:key:z6Mkjg3ysZDe5WN8cBuvVxno36gPje6n3NeRHJUPp3thWi6x",
+          "url": "https://bayarea-agent-production.up.railway.app"
+        },
+        "facts_sha256": "57d581c055c36a3a8f1b59db84ebaa22ef0c4d450ac044115c1f887de74909de"
+      },
+      "audit": {
+        "events": 24,
+        "chainValid": true
+      },
+      "the run completed": "ok",
+      "one tool request, to the chapter agent's ask endpoint": "ok",
+      "the answer names the chapter and its facts hash": "ok",
+      "the login never appears in the exported run": "ok"
+    }
+  },
+  "failures": [],
+  "passed": true,
+  "model": "anthropic/claude-haiku-4-5-20251001"
+}

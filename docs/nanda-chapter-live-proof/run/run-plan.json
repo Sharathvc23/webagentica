@@ -1,0 +1,283 @@
+{
+  "schema": "agentpkg-run-plan-v0",
+  "run_plan_version": "0.1",
+  "run_plan_id": "rp_8b4723e2fbcd4f609a932a0ec1cf3dc6",
+  "created_at": "2026-12-08T20:43:59.210Z",
+  "expires_at": "2026-12-08T22:43:58.345Z",
+  "session_id": "35d5088ae7b54f46b8953688",
+  "control_plane": {
+    "service": "chrome-agent-browser-control-plane",
+    "api_version": "v0",
+    "instance_id": "86a4296b2b5d46d7b1764d21d4b7be27"
+  },
+  "source": {
+    "kind": "website",
+    "display": "https://bayarea-agent-production.up.railway.app/agent.pkg",
+    "advertised_on": "https://bayarea-agent-production.up.railway.app/agent",
+    "opened_at": "2026-12-08T20:43:58.159Z"
+  },
+  "package": {
+    "package_id": "org.projectnanda.chapter.bayarea-nanda-chapter",
+    "name": "@bayarea NANDA Chapter",
+    "version": "0.1.1",
+    "digest": "5c2ed55c58bf78fa5d679b3d0ecb5990fb7541c8775d3e7228530d4b815da3b4",
+    "archive_sha256": "eee75bab0fbf59c01c9eff2f7335d82b2904400cae26cf52de0a85e95acee535",
+    "entrypoint": "workflow.v0",
+    "execution_profile": "workflow.v0"
+  },
+  "publisher": {
+    "claimed_id": "nanda-chapter-bayarea-nanda-chapter",
+    "claimed_name": "@bayarea NANDA Chapter (package publisher)",
+    "signer_fingerprint": "sha256:3e3f7dc4be4d2bc75dfcbdc93127f1ee1916279cb00b95b577166fcc9eaa688a",
+    "signature_status": "valid",
+    "trust_status": "trusted",
+    "trust_reason": "operator_pinned_key"
+  },
+  "trust_store": {
+    "path": "chrome.storage.local:trustStore",
+    "entry_count": 1,
+    "state_sha256": "6e434ed67f8c300015df04ae4d5ff71e032890766bb852d21f12dcb27c685bbb"
+  },
+  "validation": {
+    "container_status": "valid",
+    "integrity_status": "valid",
+    "schema_status": "valid",
+    "runtime_status": "compatible",
+    "supported_execution_profiles": [
+      "workflow.v0"
+    ],
+    "errors": []
+  },
+  "authorization": {
+    "receipt_id": "4c13d2d3-9106-45e1-8e31-7206855b4dab",
+    "receipt_sha256": "c35ca4bab5987d12345cbaa4a1c96feff8edc9a591837790c07646ad66465d74",
+    "issued_at": "2026-12-08T20:43:59.079Z",
+    "expires_at": "2026-12-08T22:43:58.345Z",
+    "runnable": true,
+    "decisions": {
+      "memory.session": "session",
+      "model.route": "session",
+      "network.chapter": "session"
+    },
+    "tool_approvals": {
+      "ask-chapter": true
+    },
+    "granted_permission_ids": [
+      "memory.session",
+      "model.route",
+      "network.chapter"
+    ],
+    "provenance": {
+      "schema": "org.webagents:decision-provenance-v0",
+      "profile_id": null,
+      "profile_title": null,
+      "preset": "balanced",
+      "decisions": {
+        "memory.session": "preset",
+        "model.route": "preset",
+        "network.chapter": "preset"
+      },
+      "tool_approvals": {
+        "ask-chapter": "preset"
+      },
+      "resource_selections": {}
+    }
+  },
+  "execution": {
+    "profile": "workflow.v0",
+    "mode": "model",
+    "binding_strategy": "single_model",
+    "required_permission_ids": [
+      "model.route"
+    ],
+    "required_tool_ids": [
+      "ask-chapter"
+    ],
+    "denied_tool_ids": [],
+    "probe_tool_id": null,
+    "tool_binding_count": 1,
+    "performed": false,
+    "note": "A run plan is a preflight artifact. This control plane never executes a package; a later runner must re-verify the digest, archive hash, signature, trust, receipt, model availability and every tool binding digest before dispatching anything. Declared tools the authorization did not approve are listed in denied_tool_ids; the runtime refuses any call to them (D-022).",
+    "conversation": null
+  },
+  "tool_bindings": [
+    {
+      "tool_id": "ask-chapter",
+      "binding_name": "nanda.chapter.ask",
+      "binding_id": "chrome:json_http:ask-chapter:1",
+      "binding_sha256": "6c991e52c9ea41a18a2092293233ce085fe24b154d6771bbbd3cfb77296b3890",
+      "implementation_kind": "json_http",
+      "implementation_id": "chrome.tool.json_http",
+      "implementation_version": "0.1.0",
+      "display_name": "ask-chapter: one HTTPS POST to https://runtime.stellarminds.ai/api/agents/c757a7e1-bba8-4138-bea4-d22dc377e2ea/api/v1/ask",
+      "remote": true,
+      "endpoint_origin": "https://runtime.stellarminds.ai",
+      "endpoint_path": "/api/agents/c757a7e1-bba8-4138-bea4-d22dc377e2ea/api/v1/ask",
+      "method": "POST",
+      "contract_sha256": "4d51ec141136ced25dde69cc0d1abecabd547dab6bd90a4e808ff37e6e819a34",
+      "input_schema_sha256": "dacb741aee0409c50e9a7e83422111217cddc21fc2b22b9b77504f0bff9b0300",
+      "output_schema_sha256": "c2a1629da3ad3391d6824b9863daaa96be5ef43689fa2b1bbe723021046c5e96",
+      "required_permission_ids": [
+        "network.chapter"
+      ],
+      "usable": true,
+      "timeout_seconds": 60,
+      "max_calls": 1,
+      "credentials_required": true,
+      "credentials_configured": true,
+      "approved": true,
+      "approval_source": "authorization_receipt",
+      "compatibility_status": "bound"
+    }
+  ],
+  "tool_registry": {
+    "registry_sha256": "90ca1f5f806e96b731165a9d838ad898e9c69318137c28ddf0de515a3b121d2a",
+    "binding_count": 1,
+    "available_binding_count": 1,
+    "host": {
+      "runtime": "chrome-agent-browser",
+      "runtime_version": "0.6.0",
+      "source": "chrome-agent-browser host tool registry (D-054, D-081, D-082): one generic HTTPS JSON binding per declared remote POST tool, derived from the signed declaration after the URL gate; the host's Crossref search for scholarly.search at Crossref's works endpoint; the selected-PDF reader for paper.read; one host-resource binding per vault type; other tools unbound",
+      "captured_at": "2026-12-08T20:43:59.204Z",
+      "agent_id": null
+    }
+  },
+  "resource_grants": [],
+  "resource_registry": {
+    "registry_sha256": "8c430d64b740cbc4aaaa82fd6a1e5677ad2559630ccfec1e0c76cf47bc35fd4e",
+    "type_count": 0,
+    "resource_count": 0
+  },
+  "model_binding": {
+    "strategy": "single_model",
+    "selected_at": "2026-12-08T20:43:59.210Z",
+    "host_model_id": "anthropic/claude-haiku-4-5-20251001",
+    "provider_id": "anthropic",
+    "model_id": "claude-haiku-4-5-20251001",
+    "display_name": "Claude Haiku 4.5",
+    "descriptor": {
+      "schema": "agentpkg-host-model-descriptor-v0",
+      "id": "anthropic/claude-haiku-4-5-20251001",
+      "provider_id": "anthropic",
+      "model_id": "claude-haiku-4-5-20251001",
+      "display_name": "Claude Haiku 4.5",
+      "available": true,
+      "availability_reason": null,
+      "selectable": true,
+      "capabilities": {
+        "reasoning": {
+          "name": "reasoning",
+          "value": true,
+          "basis": "host_default",
+          "detail": "Anthropic documents extended thinking for Claude 3.7 and later families; stated per family, not per model."
+        },
+        "structured_output": {
+          "name": "structured_output",
+          "value": true,
+          "basis": "derived",
+          "detail": "The adapter requests a constrained response and validates every answer against the schema, failing closed. This is the adapter's guarantee, not a provider declaration."
+        }
+      },
+      "limits": {
+        "context_tokens": 200000,
+        "native_context_window": 200000,
+        "max_output_tokens": null
+      },
+      "properties": {
+        "local": false,
+        "privacy_class": "hosted",
+        "cost_class": "metered",
+        "status": null,
+        "tags": [
+          "hosted",
+          "limits:documented"
+        ]
+      }
+    },
+    "compatibility": {
+      "model_id": "anthropic/claude-haiku-4-5-20251001",
+      "provider_id": "anthropic",
+      "display_name": "Claude Haiku 4.5",
+      "available": true,
+      "availability_reason": null,
+      "selectable": true,
+      "status": "compatible",
+      "selectable_for_run_plan": true,
+      "evidence_strength": "none",
+      "satisfied": [],
+      "violated": [],
+      "unknown": [],
+      "checks": [],
+      "preferences": [],
+      "limits": {
+        "context_tokens": 200000,
+        "native_context_window": 200000,
+        "max_output_tokens": null
+      },
+      "properties": {
+        "local": false,
+        "privacy_class": "hosted",
+        "cost_class": "metered",
+        "status": null,
+        "tags": [
+          "hosted",
+          "limits:documented"
+        ]
+      },
+      "capabilities": {
+        "reasoning": {
+          "value": true,
+          "basis": "host_default",
+          "detail": "Anthropic documents extended thinking for Claude 3.7 and later families; stated per family, not per model."
+        },
+        "structured_output": {
+          "value": true,
+          "basis": "derived",
+          "detail": "The adapter requests a constrained response and validates every answer against the schema, failing closed. This is the adapter's guarantee, not a provider declaration."
+        }
+      }
+    },
+    "catalog": {
+      "catalog_sha256": "3851c83eb82e3c28a3ea589d63cd55710123194162a83db940ed4e36f967c843",
+      "model_count": 20,
+      "available_model_count": 14,
+      "host": {
+        "runtime": "chrome-agent-browser",
+        "runtime_version": "0.6.0",
+        "source": "chrome-agent-browser model catalog: the in-browser model cache and catalog, Ollama /api/tags + /api/show, OpenAI /v1/models, Anthropic /v1/models, Chrome LanguageModel.availability(); no model was called",
+        "captured_at": "2026-12-08T20:43:59.100Z",
+        "agent_id": null
+      }
+    }
+  },
+  "model_requirements": {
+    "schema": "agentpkg-model-requirements-v0",
+    "package_id": "org.projectnanda.chapter.bayarea-nanda-chapter",
+    "package_version": "0.1.1",
+    "package_digest": "5c2ed55c58bf78fa5d679b3d0ecb5990fb7541c8775d3e7228530d4b815da3b4",
+    "routing": "host",
+    "fallback_policy": "deny",
+    "privacy": null,
+    "latency_preference": null,
+    "cost_sensitivity": null,
+    "tasks": [],
+    "hard_requirements": [],
+    "preferences": [],
+    "binding_strategy": "single_model",
+    "note": "Hard requirements must hold for the one selected model, because this profile binds a single model to every declared task."
+  },
+  "browser_policy": {
+    "require_valid_signature": true,
+    "require_trusted_publisher": true,
+    "require_supported_profile": true,
+    "require_confirmed_model_compatibility": true,
+    "require_confirmed_tool_contract": true
+  },
+  "readiness": {
+    "state": "ready",
+    "ready": true,
+    "compatibility_status": "compatible",
+    "blocking_reasons": []
+  },
+  "run_plan_sha256": "42ad597118b79cc1a2c4936d8d2c678f4cfaf1771e945afbfbecebd13618150d"
+}
