@@ -1,0 +1,521 @@
+{
+  "status": "completed",
+  "audit": [
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 1,
+      "timestamp": "2026-12-08T23:14:19.921000+00:00",
+      "action": "runtime.started",
+      "worker": "coordinator",
+      "role": "Coordinator",
+      "parent": null,
+      "depth": 0,
+      "node_id": null,
+      "previous_hash": null,
+      "package_id": "org.projectnanda.chapter.bayarea-nanda-chapter",
+      "package_version": "0.1.2",
+      "package_digest": "0f87fb2da945afb118354d509604c3a5c054603ddf2f1b620e6dc0807eeb6104",
+      "grant_scopes": {
+        "memory.session": "session",
+        "model.route": "session",
+        "network.chapter": "session"
+      },
+      "note": "always grants apply only to this Runtime; no persistent grant store",
+      "event_hash": "3de3819b11fc40010c17d03b23c78696f9c795080988a5725b58074c2975208f"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 2,
+      "timestamp": "2026-12-08T23:14:19.922000+00:00",
+      "action": "workflow.started",
+      "worker": null,
+      "role": null,
+      "parent": null,
+      "depth": 0,
+      "node_id": null,
+      "previous_hash": "3de3819b11fc40010c17d03b23c78696f9c795080988a5725b58074c2975208f",
+      "profile": "workflow.v0",
+      "package_digest": "0f87fb2da945afb118354d509604c3a5c054603ddf2f1b620e6dc0807eeb6104",
+      "synthetic": false,
+      "event_hash": "c72c813bbf53b507beb9377f83df692329557ccf86c0296e3b68aa442e4792d7"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 3,
+      "timestamp": "2026-12-08T23:14:19.923000+00:00",
+      "action": "permission.checked",
+      "worker": "coordinator",
+      "role": "Coordinator",
+      "parent": null,
+      "depth": 0,
+      "node_id": null,
+      "previous_hash": "c72c813bbf53b507beb9377f83df692329557ccf86c0296e3b68aa442e4792d7",
+      "permission": "memory.session",
+      "grant": "session",
+      "allowed": true,
+      "event_hash": "d40978434dd74e49d39a3c772924eb73a781c761f879e29854370de4e459cca8"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 4,
+      "timestamp": "2026-12-08T23:14:19.923000+00:00",
+      "action": "node.started",
+      "worker": null,
+      "role": null,
+      "parent": null,
+      "depth": 0,
+      "node_id": "ask",
+      "previous_hash": "d40978434dd74e49d39a3c772924eb73a781c761f879e29854370de4e459cca8",
+      "node_type": "tool",
+      "profile": "workflow.v0",
+      "event_hash": "edc2d851b5c19bd5ef47da8681b9ff96c4abf70e995aca770fd2cf58023ac0d6"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 5,
+      "timestamp": "2026-12-08T23:14:19.923000+00:00",
+      "action": "delegation.checked",
+      "worker": "coordinator",
+      "role": "Coordinator",
+      "parent": null,
+      "depth": 0,
+      "node_id": "ask",
+      "previous_hash": "edc2d851b5c19bd5ef47da8681b9ff96c4abf70e995aca770fd2cf58023ac0d6",
+      "requested_role": "Asker",
+      "allowed": true,
+      "requested_depth": 1,
+      "event_hash": "c08d354e0f6d3b6ee2dbf277cddbf87ab8b2f2d156796bd43834e8b1f7b8bb1c"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 6,
+      "timestamp": "2026-12-08T23:14:19.923000+00:00",
+      "action": "permission.checked",
+      "worker": "coordinator",
+      "role": "Coordinator",
+      "parent": null,
+      "depth": 0,
+      "node_id": null,
+      "previous_hash": "c08d354e0f6d3b6ee2dbf277cddbf87ab8b2f2d156796bd43834e8b1f7b8bb1c",
+      "permission": "memory.session",
+      "grant": "session",
+      "allowed": true,
+      "event_hash": "dc02f0f36e1fac5159ddde3c39452532c08ce63118c0bc42574ff56cd4b505dc"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 7,
+      "timestamp": "2026-12-08T23:14:19.924000+00:00",
+      "action": "worker.spawned",
+      "worker": "Asker:1",
+      "role": "Asker",
+      "parent": "coordinator",
+      "depth": 1,
+      "node_id": "ask",
+      "previous_hash": "dc02f0f36e1fac5159ddde3c39452532c08ce63118c0bc42574ff56cd4b505dc",
+      "event_hash": "895ca5472523bcaca223c495b49e497b694ed52fbb283ae798698d5df8f1b060"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 8,
+      "timestamp": "2026-12-08T23:14:19.924000+00:00",
+      "action": "worker.started",
+      "worker": "Asker:1",
+      "role": "Asker",
+      "parent": "coordinator",
+      "depth": 1,
+      "node_id": "ask",
+      "previous_hash": "895ca5472523bcaca223c495b49e497b694ed52fbb283ae798698d5df8f1b060",
+      "skills": [],
+      "state_keys": [
+        "question"
+      ],
+      "input_hash": "9944bf586462b0c34577d2c08e9919d441ab526413c91ac56679629e6ecba862",
+      "active": 1,
+      "event_hash": "67e85fcc8ff9e7df80f328cbd587c5ada8995b13988a2ec797f29498f1e1b45a"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 9,
+      "timestamp": "2026-12-08T23:14:19.924000+00:00",
+      "action": "permission.checked",
+      "worker": "Asker:1",
+      "role": "Asker",
+      "parent": "coordinator",
+      "depth": 1,
+      "node_id": "ask",
+      "previous_hash": "67e85fcc8ff9e7df80f328cbd587c5ada8995b13988a2ec797f29498f1e1b45a",
+      "permission": "network.chapter",
+      "grant": "session",
+      "allowed": true,
+      "event_hash": "ceeaf2ba5ada748a6b5099d2ef185ee78a35d90a9a5006bab76d335833603a7b"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 10,
+      "timestamp": "2026-12-08T23:14:19.924000+00:00",
+      "action": "budget.updated",
+      "worker": "Asker:1",
+      "role": "Asker",
+      "parent": "coordinator",
+      "depth": 1,
+      "node_id": "ask",
+      "previous_hash": "ceeaf2ba5ada748a6b5099d2ef185ee78a35d90a9a5006bab76d335833603a7b",
+      "remote_calls": 1,
+      "event_hash": "89558e23f991dc93bdccd3812cdc79e0511ef7501bf23de49e29960af48aaa72"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 11,
+      "timestamp": "2026-12-08T23:14:19.925000+00:00",
+      "action": "permission.checked",
+      "worker": "Asker:1",
+      "role": "Asker",
+      "parent": "coordinator",
+      "depth": 1,
+      "node_id": "ask",
+      "previous_hash": "89558e23f991dc93bdccd3812cdc79e0511ef7501bf23de49e29960af48aaa72",
+      "permission": "network.chapter",
+      "grant": "session",
+      "allowed": true,
+      "event_hash": "d485c2a33af232815d2855ce585405695947bd11c307d5bb592949357da948d4"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 12,
+      "timestamp": "2026-12-08T23:14:19.925000+00:00",
+      "action": "budget.updated",
+      "worker": "Asker:1",
+      "role": "Asker",
+      "parent": "coordinator",
+      "depth": 1,
+      "node_id": "ask",
+      "previous_hash": "d485c2a33af232815d2855ce585405695947bd11c307d5bb592949357da948d4",
+      "tool_calls": {
+        "ask-chapter": 1
+      },
+      "event_hash": "dd1ae36d9a83e582775e960b7683986d6a8482d4e4099ce7596607fa835c6b7d"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 13,
+      "timestamp": "2026-12-08T23:14:19.925000+00:00",
+      "action": "tool.called",
+      "worker": "Asker:1",
+      "role": "Asker",
+      "parent": "coordinator",
+      "depth": 1,
+      "node_id": "ask",
+      "previous_hash": "dd1ae36d9a83e582775e960b7683986d6a8482d4e4099ce7596607fa835c6b7d",
+      "tool": "ask-chapter",
+      "binding": "nanda.chapter.ask",
+      "permissions": [
+        "network.chapter"
+      ],
+      "domains": [
+        "runtime.stellarminds.ai"
+      ],
+      "input_hash": "9944bf586462b0c34577d2c08e9919d441ab526413c91ac56679629e6ecba862",
+      "remote_calls": 1,
+      "event_hash": "a5cfae29d51d53fa9411951d7c4a8cab4bfffd945bd6e44df19cab31889ed7ed"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 14,
+      "timestamp": "2026-12-08T23:14:19.925000+00:00",
+      "action": "tool.dispatched",
+      "worker": "Asker:1",
+      "role": "Asker",
+      "parent": "coordinator",
+      "depth": 1,
+      "node_id": "ask",
+      "previous_hash": "a5cfae29d51d53fa9411951d7c4a8cab4bfffd945bd6e44df19cab31889ed7ed",
+      "tool": "ask-chapter",
+      "binding_id": "chrome:json_http:ask-chapter:1",
+      "binding_sha256": "6bd62267e042dc1ed6cb5184ed7144249e029dc6073fd0951ce421fe0758cc24",
+      "implementation_kind": "json_http",
+      "implementation_version": "0.1.0",
+      "remote": true,
+      "endpoint_origin": "https://runtime.stellarminds.ai",
+      "method": "POST",
+      "event_hash": "5c06c3eab5ea3f8fd330d9297dea5e01c060a8d9432f2fa04bddbdafc9a5bdf2"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 15,
+      "timestamp": "2026-12-08T23:14:24.193000+00:00",
+      "action": "tool.settled",
+      "worker": "Asker:1",
+      "role": "Asker",
+      "parent": "coordinator",
+      "depth": 1,
+      "node_id": "ask",
+      "previous_hash": "5c06c3eab5ea3f8fd330d9297dea5e01c060a8d9432f2fa04bddbdafc9a5bdf2",
+      "tool": "ask-chapter",
+      "binding_id": "chrome:json_http:ask-chapter:1",
+      "remote": true,
+      "status": "ok",
+      "duration_ms": 4268,
+      "transport_status": 200,
+      "attempts": 1,
+      "answered_by": "chrome.tool.json_http",
+      "event_hash": "12f6886a77cd16bf2bc114434481a405047d4147f43c38e0a7afbc817ceb5fea"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 16,
+      "timestamp": "2026-12-08T23:14:24.194000+00:00",
+      "action": "tool.completed",
+      "worker": "Asker:1",
+      "role": "Asker",
+      "parent": "coordinator",
+      "depth": 1,
+      "node_id": "ask",
+      "previous_hash": "12f6886a77cd16bf2bc114434481a405047d4147f43c38e0a7afbc817ceb5fea",
+      "tool": "ask-chapter",
+      "result_hash": "88f7e822391076409414a1d3bef44b354d60c726fe4ca542acc754e0bdabf945",
+      "status": "ok",
+      "event_hash": "951ef161dafded8bb7a609ed6676b9d370389c5b7e2584c07c3510342e837130"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 17,
+      "timestamp": "2026-12-08T23:14:24.194000+00:00",
+      "action": "worker.completed",
+      "worker": "Asker:1",
+      "role": "Asker",
+      "parent": "coordinator",
+      "depth": 1,
+      "node_id": "ask",
+      "previous_hash": "951ef161dafded8bb7a609ed6676b9d370389c5b7e2584c07c3510342e837130",
+      "output_hash": "88f7e822391076409414a1d3bef44b354d60c726fe4ca542acc754e0bdabf945",
+      "state_keys": [
+        "answer",
+        "chapter",
+        "facts",
+        "facts_sha256",
+        "trace_id"
+      ],
+      "status": "ok",
+      "event_hash": "337beb6cb9a17b36ab9151bc1bc5397c100868b7ddaaffab892c079635741005"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 18,
+      "timestamp": "2026-12-08T23:14:24.195000+00:00",
+      "action": "node.completed",
+      "worker": null,
+      "role": null,
+      "parent": null,
+      "depth": 0,
+      "node_id": "ask",
+      "previous_hash": "337beb6cb9a17b36ab9151bc1bc5397c100868b7ddaaffab892c079635741005",
+      "node_type": "tool",
+      "profile": "workflow.v0",
+      "output_hash": "88f7e822391076409414a1d3bef44b354d60c726fe4ca542acc754e0bdabf945",
+      "state_keys": [
+        "answer"
+      ],
+      "event_hash": "ac782fb025ce1cfe020824148b076888720a1f97e2744957d86f6ee382dfc358"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 19,
+      "timestamp": "2026-12-08T23:14:24.195000+00:00",
+      "action": "state.committed",
+      "worker": null,
+      "role": null,
+      "parent": null,
+      "depth": 0,
+      "node_id": null,
+      "previous_hash": "ac782fb025ce1cfe020824148b076888720a1f97e2744957d86f6ee382dfc358",
+      "profile": "workflow.v0",
+      "nodes": [
+        "ask"
+      ],
+      "state_hash": "548e8a1249e97a49278af47f28f12aed9f11a86fbec68ed02311c51d7bf07be2",
+      "event_hash": "48a35e23e2372de129468f9aae21aba406b99645e1e8825251c1b3774b2262fe"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 20,
+      "timestamp": "2026-12-08T23:14:24.195000+00:00",
+      "action": "node.started",
+      "worker": null,
+      "role": null,
+      "parent": null,
+      "depth": 0,
+      "node_id": "output",
+      "previous_hash": "48a35e23e2372de129468f9aae21aba406b99645e1e8825251c1b3774b2262fe",
+      "node_type": "output",
+      "profile": "workflow.v0",
+      "event_hash": "fd761be7fc14b02f6039eb050857339a8d08cb89e20222ee997e29eb422e4871"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 21,
+      "timestamp": "2026-12-08T23:14:24.196000+00:00",
+      "action": "node.completed",
+      "worker": null,
+      "role": null,
+      "parent": null,
+      "depth": 0,
+      "node_id": "output",
+      "previous_hash": "fd761be7fc14b02f6039eb050857339a8d08cb89e20222ee997e29eb422e4871",
+      "node_type": "output",
+      "profile": "workflow.v0",
+      "output_hash": "88f7e822391076409414a1d3bef44b354d60c726fe4ca542acc754e0bdabf945",
+      "state_keys": [],
+      "event_hash": "31fac3bab222c50384f3059e422b962cfd5367ac82bddaf3bafa62111891e97b"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 22,
+      "timestamp": "2026-12-08T23:14:24.197000+00:00",
+      "action": "state.committed",
+      "worker": null,
+      "role": null,
+      "parent": null,
+      "depth": 0,
+      "node_id": null,
+      "previous_hash": "31fac3bab222c50384f3059e422b962cfd5367ac82bddaf3bafa62111891e97b",
+      "profile": "workflow.v0",
+      "nodes": [
+        "output"
+      ],
+      "state_hash": "548e8a1249e97a49278af47f28f12aed9f11a86fbec68ed02311c51d7bf07be2",
+      "event_hash": "75505e3819a1bf8d0d1641dcdc91d1141aa6fc2c38ad53083929730196727144"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 23,
+      "timestamp": "2026-12-08T23:14:24.197000+00:00",
+      "action": "workflow.completed",
+      "worker": null,
+      "role": null,
+      "parent": null,
+      "depth": 0,
+      "node_id": null,
+      "previous_hash": "75505e3819a1bf8d0d1641dcdc91d1141aa6fc2c38ad53083929730196727144",
+      "profile": "workflow.v0",
+      "output_hash": "88f7e822391076409414a1d3bef44b354d60c726fe4ca542acc754e0bdabf945",
+      "event_hash": "886a9a70231e956710870ffb468702abbe44e8e6afab43550618becc007a51d4"
+    },
+    {
+      "schema_version": "audit.v0",
+      "run_id": "309f020c-ce68-4706-bb6c-9d5d04c63d85",
+      "sequence": 24,
+      "timestamp": "2026-12-08T23:14:24.197000+00:00",
+      "action": "memory.cleared",
+      "worker": "coordinator",
+      "role": "Coordinator",
+      "parent": null,
+      "depth": 0,
+      "node_id": null,
+      "previous_hash": "886a9a70231e956710870ffb468702abbe44e8e6afab43550618becc007a51d4",
+      "scope": "session",
+      "event_hash": "adf32ceec80ae7599b6c0d13226093662e7300e8b7866635555d04d938a6d2ae"
+    }
+  ],
+  "usage": {
+    "tokens": 0,
+    "reserved_tokens": 0,
+    "remote_calls": 1,
+    "tool_calls": {
+      "ask-chapter": 1
+    },
+    "peak_parallel_workers": 1,
+    "workers": {
+      "coordinator": {
+        "tokens": 0,
+        "remote_calls": 0,
+        "tool_calls": {}
+      },
+      "Asker:1": {
+        "tokens": 0,
+        "remote_calls": 1,
+        "tool_calls": {
+          "ask-chapter": 1
+        }
+      }
+    },
+    "limits": {
+      "approval_threshold_tokens": null,
+      "estimated_cost_usd": null,
+      "estimated_tokens": 0,
+      "hard_tokens": 1,
+      "max_calls_per_tool": {
+        "ask-chapter": 1
+      },
+      "max_parallel_workers": 1,
+      "max_remote_calls": 1
+    }
+  },
+  "provenance": {
+    "profile": "workflow.v0",
+    "interpreter": "chrome-agent-browser.workflow.Workflow",
+    "package_id": "org.projectnanda.chapter.bayarea-nanda-chapter",
+    "package_digest": "0f87fb2da945afb118354d509604c3a5c054603ddf2f1b620e6dc0807eeb6104",
+    "synthetic": false
+  },
+  "output": {
+    "answer": "To register, the chapter lists POST /api/members with auth: none, so no signature is needed for that call. However, the chapter's admission mode is closed, and the facts don't say how approval works or whether a registration will be accepted, so I can't confirm you'll be admitted.\n\nThe chapter says it only needs your public key and will never ask for secrets. It also says it cannot sign as you. Once you're a member, the directory (GET /api/members) requires a signed request, but a member's profile (GET /api/member/{agent_id}/profile) is readable with no auth. The facts don't list which profile f",
+    "chapter": {
+      "name": "@bayarea NANDA Chapter",
+      "did": "did:key:z6Mkjg3ysZDe5WN8cBuvVxno36gPje6n3NeRHJUPp3thWi6x",
+      "url": "https://bayarea-agent-production.up.railway.app"
+    },
+    "facts_sha256": "57d581c055c36a3a8f1b59db84ebaa22ef0c4d450ac044115c1f887de74909de",
+    "facts": {
+      "source": "live",
+      "verified_at": "2026-12-08T23:06:36Z",
+      "fetched_from": "https://bayarea-agent-production.up.railway.app/.well-known/nanda-chapter-join.json",
+      "last_refresh_at": "2026-12-08T23:06:36Z",
+      "last_refresh_error": null
+    },
+    "trace_id": "4b841e24ee412ac302d0f887b2bfcbfa"
+  },
+  "state": {
+    "answer": {
+      "answer": "To register, the chapter lists POST /api/members with auth: none, so no signature is needed for that call. However, the chapter's admission mode is closed, and the facts don't say how approval works or whether a registration will be accepted, so I can't confirm you'll be admitted.\n\nThe chapter says it only needs your public key and will never ask for secrets. It also says it cannot sign as you. Once you're a member, the directory (GET /api/members) requires a signed request, but a member's profile (GET /api/member/{agent_id}/profile) is readable with no auth. The facts don't list which profile f",
+      "chapter": {
+        "name": "@bayarea NANDA Chapter",
+        "did": "did:key:z6Mkjg3ysZDe5WN8cBuvVxno36gPje6n3NeRHJUPp3thWi6x",
+        "url": "https://bayarea-agent-production.up.railway.app"
+      },
+      "facts_sha256": "57d581c055c36a3a8f1b59db84ebaa22ef0c4d450ac044115c1f887de74909de",
+      "facts": {
+        "source": "live",
+        "verified_at": "2026-12-08T23:06:36Z",
+        "fetched_from": "https://bayarea-agent-production.up.railway.app/.well-known/nanda-chapter-join.json",
+        "last_refresh_at": "2026-12-08T23:06:36Z",
+        "last_refresh_error": null
+      },
+      "trace_id": "4b841e24ee412ac302d0f887b2bfcbfa"
+    },
+    "question": "How do I join the Bay Area chapter, and what will the chapter know about me?"
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "recordedAt": "2026-12-08T23:14:06.798Z",
+  "site": "https://bayarea-agent-production.up.railway.app/agent",
+  "mode": "human path",
+  "nonHumanSteps": [
+    "Chrome's host-permission dialog for the chapter, runtime.stellarminds.ai and api.anthropic.com (granted in the build; it cannot be clicked headless)"
+  ],
+  "chrome": "Chrome/158.0.8127.88",
+  "clicks": [
+    "Set one",
+    "type new passphrase",
+    "type repeat passphrase",
+    "Set passphrase",
+    "Models",
+    "tick Enabled (Anthropic card)",
+    "type Anthropic API key",
+    "Save key",
+    "Test connection",
+    "Make default (anthropic/claude-haiku-4-5-20251001)",
+    "Services",
+    "type service origin",
+    "type login token",
+    "Save login",
+    "sidebar: Open",
+    "type address bar",
+    "Open",
+    "Inspect agent package",
+    "Trust this publisher key",
+    "Press again to trust this key",
+    "Use this agent",
+    "type question",
+    "Run"
+  ],
+  "steps": {
+    "passphrase": {
+      "set through Settings → Security and unlocked": "ok"
+    },
+    "model": {
+      "defaultModel": "anthropic/claude-haiku-4-5-20251001",
+      "row": "anthropic/claude-haiku-4-5-20251001",
+      "a haiku model is the default": "ok"
+    },
+    "login": {
+      "listed by origin with 'login saved'": "ok"
+    },
+    "discovery": {
+      "the chapter page advertises its package": "ok"
+    },
+    "inspect": {
+      "pageFingerprint": "sha256:3e3f7dc4be4d2bc75dfcbdc93127f1ee1916279cb00b95b577166fcc9eaa688a",
+      "shownNextToTrust": "sha256:3e3f7dc4be4d2…688a",
+      "the shortened key shown next to Trust matches both ends of the fingerprint the chapter page names": "ok"
+    },
+    "trust": {
+      "two presses trust the key": "ok"
+    },
+    "authorize": {
+      "ready": true,
+      "binding": {
+        "credentials_required": true,
+        "credentials_configured": true
+      },
+      "the plan is ready and binds ask-chapter with the saved login": "ok"
+    },
+    "runButton": {
+      "disabled": false,
+      "label": "Run",
+      "reason": null
+    },
+    "run": {
+      "runId": "run_fa7f1c8b42854b2381334b6f4d52de02",
+      "status": "completed",
+      "errorCode": null,
+      "failure": null,
+      "visibleOutcome": [
+        "✓ Run completed",
+        "Only these exact hosts, over HTTPS, through tools the package declares."
+      ],
+      "answer": "To register, the chapter lists POST /api/members with auth: none, so no signature is needed for that call. However, the chapter's admission mode is closed, and the facts don't say how approval works or whether a registration will be accepted, so I can't confirm you'll be admitted.\n\nThe chapter says it only needs your public key and will never ask for secrets. It also says it cannot sign as you. Once you're a member, the directory (GET /api/members) requires a signed request, but a member's profile (GET /api/member/{agent_id}/profile) is readable with no auth. The facts don't list which profile f",
+      "source": {
+        "chapter": {
+          "name": "@bayarea NANDA Chapter",
+          "did": "did:key:z6Mkjg3ysZDe5WN8cBuvVxno36gPje6n3NeRHJUPp3thWi6x",
+          "url": "https://bayarea-agent-production.up.railway.app"
+        },
+        "facts": {
+          "source": "live",
+          "verified_at": "2026-12-08T23:06:36Z",
+          "fetched_from": "https://bayarea-agent-production.up.railway.app/.well-known/nanda-chapter-join.json",
+          "last_refresh_at": "2026-12-08T23:06:36Z",
+          "last_refresh_error": null
+        },
+        "facts_sha256": "57d581c055c36a3a8f1b59db84ebaa22ef0c4d450ac044115c1f887de74909de",
+        "trace_id": "4b841e24ee412ac302d0f887b2bfcbfa"
+      },
+      "the run completed": "ok",
+      "the answer names the Bay Area chapter's did": "ok",
+      "the facts were read live": "ok",
+      "the answer carries a 32-hex trace id": "ok"
+    }
+  },
+  "findings": [
+    "The extension shows the signer key shortened (sha256:3e3f7dc4be4d2…688a) beside 'Trust this publisher key'; the /agent page prints all 64 hex digits. A person can only compare the two ends unless they open Technical details."
+  ],
+  "failures": [],
+  "passed": true
+}

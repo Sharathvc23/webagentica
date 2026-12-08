@@ -1,0 +1,16 @@
+{
+  "chapter": {
+    "name": "@bayarea NANDA Chapter",
+    "did": "did:key:z6Mkjg3ysZDe5WN8cBuvVxno36gPje6n3NeRHJUPp3thWi6x",
+    "url": "https://bayarea-agent-production.up.railway.app"
+  },
+  "facts": {
+    "source": "live",
+    "verified_at": "2026-12-08T23:06:36Z",
+    "fetched_from": "https://bayarea-agent-production.up.railway.app/.well-known/nanda-chapter-join.json",
+    "last_refresh_at": "2026-12-08T23:06:36Z",
+    "last_refresh_error": null
+  },
+  "facts_sha256": "57d581c055c36a3a8f1b59db84ebaa22ef0c4d450ac044115c1f887de74909de",
+  "trace_id": "4b841e24ee412ac302d0f887b2bfcbfa"
+}

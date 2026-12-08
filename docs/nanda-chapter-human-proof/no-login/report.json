@@ -1,0 +1,95 @@
+{
+  "recordedAt": "2026-12-08T23:14:27.883Z",
+  "site": "https://bayarea-agent-production.up.railway.app/agent",
+  "mode": "negative control: no tool login saved",
+  "nonHumanSteps": [
+    "Chrome's host-permission dialog for the chapter, runtime.stellarminds.ai and api.anthropic.com (granted in the build; it cannot be clicked headless)"
+  ],
+  "chrome": "Chrome/158.0.8127.88",
+  "clicks": [
+    "Set one",
+    "type new passphrase",
+    "type repeat passphrase",
+    "Set passphrase",
+    "Models",
+    "tick Enabled (Anthropic card)",
+    "type Anthropic API key",
+    "Save key",
+    "Test connection",
+    "Make default (anthropic/claude-haiku-4-5-20251001)",
+    "sidebar: Open",
+    "type address bar",
+    "Open",
+    "Inspect agent package",
+    "Trust this publisher key",
+    "Press again to trust this key",
+    "Use this agent",
+    "type question",
+    "Run"
+  ],
+  "steps": {
+    "passphrase": {
+      "set through Settings → Security and unlocked": "ok"
+    },
+    "model": {
+      "defaultModel": "anthropic/claude-haiku-4-5-20251001",
+      "row": "anthropic/claude-haiku-4-5-20251001",
+      "a haiku model is the default": "ok"
+    },
+    "discovery": {
+      "the chapter page advertises its package": "ok"
+    },
+    "inspect": {
+      "pageFingerprint": "sha256:3e3f7dc4be4d2bc75dfcbdc93127f1ee1916279cb00b95b577166fcc9eaa688a",
+      "shownNextToTrust": "sha256:3e3f7dc4be4d2…688a",
+      "the shortened key shown next to Trust matches both ends of the fingerprint the chapter page names": "ok"
+    },
+    "trust": {
+      "two presses trust the key": "ok"
+    },
+    "authorize": {
+      "ready": true,
+      "binding": {
+        "credentials_required": false,
+        "credentials_configured": false
+      },
+      "the plan binds ask-chapter (with no login configured)": "ok"
+    },
+    "runButton": {
+      "disabled": false,
+      "label": "Run",
+      "reason": null
+    },
+    "run": {
+      "runId": "run_d6e3ab2e036444f0bf78c34198841b02",
+      "status": "failed",
+      "errorCode": "tool_error",
+      "failure": {
+        "nodeId": "ask",
+        "stepId": null,
+        "errorCode": "tool_error",
+        "failedCheck": null,
+        "call": {
+          "kind": "tool",
+          "action": "tool.failed",
+          "tool": "ask-chapter",
+          "task": null,
+          "reason": "tool_unavailable"
+        }
+      },
+      "visibleOutcome": [
+        "A tool failed tool_error",
+        "Not logged in: the tool's site answered HTTP 401. Save a login for that site in Settings → Services → Tool logins (the package's page names the site and who gives out logins), then run again. If one is saved already, it was not accepted: check or replace it.",
+        "First failed call: tool.failed ask-chapter — tool_unavailable",
+        "Only these exact hosts, over HTTPS, through tools the package declares."
+      ],
+      "the run fails": "ok",
+      "the run view says plainly that the tool's site wanted a login": "ok"
+    }
+  },
+  "findings": [
+    "The extension shows the signer key shortened (sha256:3e3f7dc4be4d2…688a) beside 'Trust this publisher key'; the /agent page prints all 64 hex digits. A person can only compare the two ends unless they open Technical details."
+  ],
+  "failures": [],
+  "passed": true
+}

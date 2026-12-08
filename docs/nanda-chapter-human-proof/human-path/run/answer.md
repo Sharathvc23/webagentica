@@ -1,0 +1,3 @@
+To register, the chapter lists POST /api/members with auth: none, so no signature is needed for that call. However, the chapter's admission mode is closed, and the facts don't say how approval works or whether a registration will be accepted, so I can't confirm you'll be admitted.
+
+The chapter says it only needs your public key and will never ask for secrets. It also says it cannot sign as you. Once you're a member, the directory (GET /api/members) requires a signed request, but a member's profile (GET /api/member/{agent_id}/profile) is readable with no auth. The facts don't list which profile f
