@@ -196,6 +196,20 @@ export async function jsonHttpCall(options: JsonHttpCallOptions): Promise<{ outp
   const fail = (code: string, message: string, failure: ToolFailureFacts) => toolError(code, message, failure, retryAfter !== undefined ? { retry_after_ms: retryAfter } : {});
   const responseBytes = encoder.encode(answer.body).length;
   const facts: ToolFailureFacts = { http_status: answer.status, content_type: contentTypeCategory(answer.headers["content-type"] ?? null), response_bytes: responseBytes, body_exceeded: false };
+  // 401/403 are decided on the status alone, before the body is read: a login wall need not answer
+  // in JSON, and a person reading "not the required JSON content type" learns nothing about the
+  // login they have to save. The detail names the origin and says whether this host sent a login,
+  // which is the one fact that tells them what to do; the login itself is never in it.
+  if (answer.status === 401 || answer.status === 403) {
+    const where = `https://${url.hostname}`;
+    throw fail(
+      "tool_unavailable",
+      definition.credential
+        ? `${where} refused the tool login saved for it (HTTP ${answer.status}). Check or replace it in Settings → Services → Tool logins.`
+        : `${where} needs a login for this tool and none is saved (HTTP ${answer.status}). Save one for ${where} in Settings → Services → Tool logins, then run again.`,
+      { ...facts, stage: "status" },
+    );
+  }
   if (responseBytes > maxResponse) throw fail("tool_response_invalid", "the tool response is too large", { ...facts, stage: "body_size", body_exceeded: true });
   const contentType = (answer.headers["content-type"] ?? "").split(";")[0]!.trim().toLowerCase();
   if (contentType !== "application/json") {

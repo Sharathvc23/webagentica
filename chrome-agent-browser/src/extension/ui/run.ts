@@ -160,6 +160,22 @@ export function modelFailureFigures(audit: unknown): string | null {
 }
 
 /**
+ * The failed tool call's HTTP status, from the run's audit, as a person needs it. A 401/403 is
+ * nearly always a login: the tool's site wants one and none was saved, or the saved one is no
+ * longer accepted. The audit holds codes and statuses only, never the login or the server's text.
+ */
+export function toolFailureFigures(audit: unknown): string | null {
+  const event = decisiveEvent(audit, "tool.failed");
+  const facts = event && typeof event.failure_facts === "object" && event.failure_facts !== null ? (event.failure_facts as Record<string, unknown>) : null;
+  const status = typeof facts?.http_status === "number" ? facts.http_status : null;
+  if (status === 401 || status === 403) {
+    return `Not logged in: the tool's site answered HTTP ${status}. Save a login for that site in Settings → Services → Tool logins (the package's page names the site and who gives out logins), then run again. If one is saved already, it was not accepted: check or replace it.`;
+  }
+  if (status !== null) return `The tool's site answered HTTP ${status}.`;
+  return null;
+}
+
+/**
  * The limit a skipped retry would have passed (`model.retry_skipped`'s `bound`, D-124), as a person
  * names it; the token budgets read as `REFUSAL_WORDS` titles them (T10 review 1, finding 2).
  */
@@ -817,10 +833,10 @@ export class RunPanel {
   /** A refused or failed model call's figures, read from the run's verified audit (it is often larger than the inline view). */
   private async loadRefusal(record: RunView): Promise<void> {
     const action = record.failure?.call?.action;
-    if ((action !== "model.refused" && action !== "model.failed") || !record.artifacts.some((item) => item.name === "audit.json")) return;
+    if ((action !== "model.refused" && action !== "model.failed" && action !== "tool.failed") || !record.artifacts.some((item) => item.name === "audit.json")) return;
     try {
       const audit = JSON.parse(await (await this.artifactBytes(record, "audit.json")).text()) as unknown;
-      if (this.run?.runId === record.runId) this.refusal = { runId: record.runId, figures: action === "model.refused" ? refusalFigures(audit) : modelFailureFigures(audit) };
+      if (this.run?.runId === record.runId) this.refusal = { runId: record.runId, figures: action === "model.refused" ? refusalFigures(audit) : action === "tool.failed" ? toolFailureFigures(audit) : modelFailureFigures(audit) };
     } catch {
       // The wording stands without the numbers.
     }
@@ -1419,7 +1435,7 @@ export class RunPanel {
           el("strong", { text: record.status === "cancelled" ? "Run cancelled" : (known?.title ?? "The run did not complete") }),
           record.errorCode ? el("span", { className: "ab-error-code", text: ` ${record.errorCode}` }) : null,
           el("p", { text: refusal?.detail ?? record.errorDetail ?? known?.detail ?? "" }),
-          refusal && this.refusal?.runId === record.runId && this.refusal.figures ? el("p", { className: "ab-refusal-figures", text: this.refusal.figures }) : null,
+          (refusal || failure?.call?.action === "tool.failed") && this.refusal?.runId === record.runId && this.refusal.figures ? el("p", { className: "ab-refusal-figures", text: this.refusal.figures }) : null,
           where ? el("p", { className: "ab-muted", text: where }) : null,
           check ? el("p", { className: "ab-muted", text: `Declared check: ${check}` }) : null,
           failure?.call ? el("p", { className: "ab-muted", text: `First failed call: ${failure.call.action}${failure.call.tool ? ` ${failure.call.tool}` : ""}${failure.call.reason ? ` — ${failure.call.reason}` : ""}` }) : null,

@@ -216,6 +216,25 @@ describe("the JSON HTTP adapter's policy", () => {
     });
   }
 
+  it("says plainly on 401/403 whether a login was missing or refused, whatever the body", async () => {
+    const wall = scripted(() => ({ status: 401, headers: { "content-type": "text/html" }, body: "<html>sign in</html>" }));
+    await expect(jsonHttpCall({ definition, args: {}, transport: wall.transport, signal: new AbortController().signal })).rejects.toMatchObject({
+      code: "tool_unavailable",
+      message: expect.stringMatching(/^https:\/\/service\.example needs a login for this tool and none is saved \(HTTP 401\)\. Save one for https:\/\/service\.example in Settings → Services → Tool logins/u),
+      audit_facts: { stage: "status", http_status: 401 },
+    });
+    const secured: ToolImplementationDefinition = { ...definition, credential: { kind: "env", name: "TOKEN" } };
+    const refused = scripted(() => ({ status: 403, body: "{}" }));
+    try {
+      await jsonHttpCall({ definition: secured, args: {}, transport: refused.transport, signal: new AbortController().signal, credential: "s3cret" });
+      expect.unreachable();
+    } catch (error) {
+      expect((error as AdapterError).code).toBe("tool_unavailable");
+      expect((error as AdapterError).message).toMatch(/refused the tool login saved for it \(HTTP 403\)/u);
+      expect((error as AdapterError).message).not.toContain("s3cret");
+    }
+  });
+
   it("refuses a non-JSON content type, invalid JSON, an oversized body and oversized arguments", async () => {
     const html = scripted(() => ({ status: 200, headers: { "content-type": "text/html" }, body: "<html>" }));
     await expect(jsonHttpCall({ definition, args: {}, transport: html.transport, signal: new AbortController().signal })).rejects.toMatchObject({ code: "tool_response_invalid", audit_facts: { stage: "content_type", content_type: "html" } });

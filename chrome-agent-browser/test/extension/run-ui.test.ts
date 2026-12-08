@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
 import type { HttpTransport } from "../../src/core/models/transport.js";
 import type { AuthorizationView, AuthorizeResult, ProbeView, Request, RunSummary, RunView, SessionView, SettingsView } from "../../src/extension/messages.js";
 import { buildFormModel, descriptionAdds, hintsFrom, TaskForm } from "../../src/extension/ui/form.js";
-import { formatElapsed, modelFailureFigures, refusalFigures, renderRunList, RETRY_BOUND_WORDS, RunPanel, stagesFor } from "../../src/extension/ui/run.js";
+import { formatElapsed, modelFailureFigures, refusalFigures, renderRunList, RETRY_BOUND_WORDS, RunPanel, stagesFor, toolFailureFigures } from "../../src/extension/ui/run.js";
 import { decisiveCallFailure } from "../../src/core/execution/report.js";
 import type { JsonObject } from "../../src/core/json.js";
 import { newSettingsPageState, OLLAMA_ORIGIN_COMMANDS, renderSettingsPage } from "../../src/extension/ui/settings-page.js";
@@ -413,6 +413,15 @@ describe("the run panel", () => {
     expect(banner.textContent).not.toContain("A budget limit was reached");
     expect(banner.querySelector(".ab-refusal-figures")?.textContent).toMatch(/^Reserved [\d,]+ tokens \(the request counted as [\d,]+, plus 6,000 for the answer\); the model's context is 16,000\.$/u);
     panel.dispose();
+  });
+
+  it("toolFailureFigures says plainly that a 401/403 tool call was not logged in (the chapter run of 2026-12-08)", () => {
+    const failed = (status: number) => ({ events: [{ action: "tool.called", tool: "ask-chapter" }, { action: "tool.failed", tool: "ask-chapter", reason: "tool_unavailable", failure_facts: { http_status: status, stage: "status" } }] });
+    expect(toolFailureFigures(failed(401))).toMatch(/^Not logged in: the tool's site answered HTTP 401\. Save a login for that site in Settings → Services → Tool logins/u);
+    expect(toolFailureFigures(failed(403))).toMatch(/HTTP 403/u);
+    expect(toolFailureFigures(failed(500))).toBe("The tool's site answered HTTP 500.");
+    expect(toolFailureFigures({ events: [{ action: "tool.failed", tool: "ask-chapter", reason: "tool_timeout" }] })).toBeNull();
+    expect(toolFailureFigures({ events: [{ action: "model.failed", reason: "x", failure_facts: { http_status: 401 } }] })).toBeNull();
   });
 
   it("modelFailureFigures says how a rejected answer ended and where it broke the schema (the Luna runs of 2026-10-09)", () => {
