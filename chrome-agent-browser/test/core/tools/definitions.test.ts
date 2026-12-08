@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import type { JsonObject } from "../../../src/core/json.js";
 import { describeToolBinding, normalizeToolBinding, normalizeToolBindings } from "../../../src/core/tools/bindings.js";
-import { bindingDigest, describeDefinition, parseOperatorBindings, safeOrigin, safePath, type ToolBindingDescriptor, type ToolImplementationDefinition } from "../../../src/core/tools/definitions.js";
+import { applyCredentialOverrides, bindingDigest, describeDefinition, parseOperatorBindings, safeOrigin, safePath, type ToolBindingDescriptor, type ToolImplementationDefinition } from "../../../src/core/tools/definitions.js";
 import { MemoryResourceStore } from "../../../src/core/tools/resources.js";
 import { PROJECT, ROOT } from "../../helpers/paths.js";
 import { definitionFor, echoPackage, planBindingFor } from "../../helpers/echo-package.js";
@@ -149,5 +149,37 @@ describe("the host resource store emits host_resource definitions with the pinne
     const reference = VECTORS.vectors.find((vector) => vector.descriptor.id === "openclaw:host-resource:wallet.payment_method:1")!;
     const ours = describeDefinition({ ...bindings[2]!, id: reference.descriptor.id, implementationId: reference.descriptor.implementation_id, displayName: reference.descriptor.display_name, description: reference.descriptor.description! });
     expect(bindingDigest(ours)).toBe(reference.binding_sha256);
+  });
+});
+
+describe("credential overrides (--tool-credential, OpenClaw's credentialEnv)", () => {
+  const document = JSON.parse(readFileSync(join(ROOT, "demo", "webair", "host-bindings.json"), "utf8")) as JsonObject;
+  const definitions = () => parseOperatorBindings(document);
+
+  it("attaches an env credential by name to the named remote binding only, and the digest moves", () => {
+    const before = definitions();
+    const after = applyCredentialOverrides(before, ["search-flights=WEBAIR_TOKEN"]);
+    expect(after[0]!.credential).toEqual({ kind: "env", name: "WEBAIR_TOKEN" });
+    expect(after.slice(1).every((definition) => definition.credential === undefined)).toBe(true);
+    const unset = describeDefinition(after[0]!, { credentialConfigured: () => false });
+    expect(unset.credentials).toEqual({ required: true, configured: false, source: "env:WEBAIR_TOKEN" });
+    expect(bindingDigest(unset)).not.toBe(bindingDigest(describeDefinition(before[0]!)));
+    expect(bindingDigest(describeDefinition(after[0]!, { credentialConfigured: () => true }))).not.toBe(bindingDigest(unset));
+  });
+
+  const refusals: Array<[string, string[], RegExp]> = [
+    ["a missing name", ["search-flights="], /TOOL_ID=ENV_NAME/u],
+    ["a lower-case name", ["search-flights=token"], /TOOL_ID=ENV_NAME/u],
+    ["no tool", ["=TOKEN"], /TOOL_ID=ENV_NAME/u],
+    ["a repeat", ["search-flights=A", "search-flights=B"], /twice/u],
+    ["an unknown tool", ["no-such-tool=TOKEN"], /no binding for: no-such-tool/u],
+  ];
+  for (const [label, entries, pattern] of refusals) {
+    it(`refuses ${label}`, () => expect(() => applyCredentialOverrides(definitions(), entries)).toThrow(pattern));
+  }
+
+  it("refuses a credential on a binding that is not remote", () => {
+    const local: ToolImplementationDefinition = { ...definitions()[0]!, kind: "local_builtin", toolId: "local-tool" };
+    expect(() => applyCredentialOverrides([local], ["local-tool=TOKEN"])).toThrow(/only a remote json_http/u);
   });
 });

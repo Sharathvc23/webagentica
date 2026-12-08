@@ -167,6 +167,39 @@ function boundedInteger(value: unknown, field: string, min: number, max: number)
   return value;
 }
 
+/** An environment variable a credential may be read from: OpenClaw's `credentialEnv` rule. */
+const CREDENTIAL_ENV = /^[A-Z][A-Z0-9_]{0,63}$/u;
+
+/**
+ * Attach a credential, by environment variable name, to remote bindings: the Chrome CLI's form
+ * of OpenClaw's `tools.bindings[].credentialEnv` override (tool-broker.md §8). Each entry is
+ * `TOOL_ID=ENV_NAME`. Only a `json_http` binding takes one; the name enters the binding's
+ * descriptor (`credentials.source`, and `configured` once set), so a plan frozen without it
+ * goes stale, and the value is read at call time and appears nowhere. Refused whole, like an
+ * operator bindings document: an unknown tool, a non-remote one, a bad name or a repeat.
+ */
+export function applyCredentialOverrides(definitions: readonly ToolImplementationDefinition[], entries: readonly string[]): ToolImplementationDefinition[] {
+  const named = new Map<string, string>();
+  for (const entry of entries) {
+    const at = entry.indexOf("=");
+    const toolId = at > 0 ? entry.slice(0, at) : "";
+    const env = at > 0 ? entry.slice(at + 1) : "";
+    if (!toolId || !CREDENTIAL_ENV.test(env)) throw refuse(`credential override must be TOOL_ID=ENV_NAME with an upper-case name: ${JSON.stringify(entry)}`);
+    if (named.has(toolId)) throw refuse(`credential override names ${toolId} twice`);
+    named.set(toolId, env);
+  }
+  const out = definitions.map((definition) => {
+    const env = named.get(definition.toolId);
+    if (env === undefined) return definition;
+    named.delete(definition.toolId);
+    if (definition.kind !== "json_http") throw refuse(`credential override for ${definition.toolId}: only a remote json_http binding takes a credential`);
+    return { ...definition, credential: { kind: "env" as const, name: env } };
+  });
+  const unknown = [...named.keys()];
+  if (unknown.length > 0) throw refuse(`credential override names a tool this host has no binding for: ${unknown.join(", ")}`);
+  return out;
+}
+
 /**
  * Validate an operator's bindings document into definitions. All or nothing: one bad entry
  * rejects the document. Every entry is the plain JSON POST adapter, so what an operator states

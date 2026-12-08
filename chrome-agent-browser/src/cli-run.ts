@@ -7,7 +7,7 @@
  *       [--trust-key PEM] [--limits F] --out DIR
  *       live: --model provider/model [--ollama-url URL] [--context-tokens N] [--think]
  *             [--reasoning-effort low|medium|high]
- *             [--tool-bindings F] [--host-resources F] [--resource-grant PERM=ID]...
+ *             [--tool-bindings F] [--tool-credential TOOL=ENV]... [--host-resources F] [--resource-grant PERM=ID]...
  *
  * The operator is the host here: the grants file is the receipt and `--approve-tool` is the
  * approval, each tool named explicitly because approving an implementation is a separate
@@ -45,7 +45,7 @@ import { BoundModelRouter } from "./core/models/router.js";
 import { loadPackageBytes, type Package } from "./core/package.js";
 import { embeddedPublicKey, verifyWithTrustedKey } from "./core/signature.js";
 import { normalizeToolBindings } from "./core/tools/bindings.js";
-import { definitionsFromRegistry, describeDefinition, parseOperatorBindings, type CredentialSource, type ToolImplementationDefinition } from "./core/tools/definitions.js";
+import { applyCredentialOverrides, definitionsFromRegistry, describeDefinition, parseOperatorBindings, type CredentialSource, type ToolImplementationDefinition } from "./core/tools/definitions.js";
 import { Pacer } from "./core/tools/pacer.js";
 import { MemoryResourceStore } from "./core/tools/resources.js";
 import type { ResourceGrant } from "./core/types.js";
@@ -66,6 +66,7 @@ export const RUN_OPTIONS: ArgumentSpec["options"] = {
     "--think": { kind: "flag" },
     "--reasoning-effort": { kind: "value", choices: [...OPENAI_REASONING_EFFORTS] },
     "--tool-bindings": { kind: "value" },
+    "--tool-credential": { kind: "list" },
     "--host-resources": { kind: "value" },
     "--resource-grant": { kind: "list" },
 };
@@ -210,6 +211,9 @@ export async function bindLive(pkg: Package, parsed: ReturnType<typeof parseArgu
     const local = definitions.filter((definition) => definition.kind !== "json_http");
     definitions = [...local, ...parseOperatorBindings(jsonFile(bindingsPath, "object"), local)];
   }
+  // TOOL_ID=ENV_NAME: a remote binding sends that variable's value as its bearer (tool-broker.md §8).
+  const credentialOverrides = parsed.list("--tool-credential");
+  if (credentialOverrides.length > 0) definitions = applyCredentialOverrides(definitions, credentialOverrides);
   const credentials = (credential: CredentialSource): string | null => (credential.kind === "env" ? (process.env[credential.name] ?? null) : null);
   const registry = await normalizeRegistry({
     schema: REGISTRY_SCHEMA,
@@ -270,6 +274,7 @@ export async function runCommand(args: string[]): Promise<number> {
       if (parsed.value(flag) !== null) throw new AgentPkgError(`${flag} applies to --mode live only`);
     }
     if (parsed.flag("--think") || parsed.list("--resource-grant").length > 0) throw new AgentPkgError("--think and --resource-grant apply to --mode live only");
+    if (parsed.list("--tool-credential").length > 0) throw new AgentPkgError("--tool-credential applies to --mode live only");
     const fixture = fixtureAdapters(pkg);
     input = inputPath ? jsonFile(inputPath, "any") : fixture.input;
     ({ plan, authorization } = localExecutionPlan({ pkg, archiveSha256, signerFingerprint: signer, decisions: grants, approvedTools: approved, fixture: true }));
