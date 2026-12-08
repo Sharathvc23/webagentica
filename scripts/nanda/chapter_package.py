@@ -161,6 +161,15 @@ def build(snapshot: dict, origin: str, agent_path: str, version: str,
              "description": (f"Ask {name}'s agent on its runtime ({host})."
                              " The question is sent there; nothing else is."),
              "required": True, "resources": [host]},
+            # A browser runtime prepares a run plan only for a package that
+            # requests a model route. This package makes no model call (it
+            # declares no model task, and its one worker has a zero token
+            # budget), so the grant binds a route the run never uses.
+            {"id": "model.route", "kind": "model",
+             "description": ("Bind a model route for the run. This package"
+                             " makes no model call: the answer comes from"
+                             " the chapter's agent, on its runtime."),
+             "required": True, "resources": ["host-router"]},
         ],
         "network": {"allowed_domains": [host], "https_only": True,
                     "allow_redirects": False},
