@@ -6,9 +6,10 @@
         --agent-path /api/agents/<agent-id> \
         --out agents/nanda-chapter
 
-The package asks one question of a chapter agent hosted on a nandatown-oss
-runtime and returns its answer, with the chapter's did and the SHA-256 of the
-signed facts the answer came from. It declares no model task: the chapter
+The package asks one question of a chapter's agent on its agent runtime and
+returns the answer, with the chapter's did, the SHA-256 of the signed facts the
+answer came from, which copy of them it used (fetched live, or the copy the
+agent was deployed with), and the runtime trace id of the call. It declares no model task: the chapter
 agent answers with the runtime's model. The person's runtime decides
 everything else, as for any package: whether to trust the publisher, whether
 to grant the network permission, which implementation serves the tool, and
@@ -17,8 +18,10 @@ which credential (if any) that implementation sends.
 The endpoint is fixed into the signed tool declaration, so the origin and the
 agent's path on the runtime are build parameters. ``--snapshot`` is the
 chapter agent's ``src/chapter.json``: its verified join document names the
-chapter, and its facts hash is checked again against every answer
-(``source.json``).
+chapter, whose did is pinned in the answer schema. The facts hash is not
+pinned: the agent re-reads the chapter's signed document while it runs, and
+adopts a new one only if it is signed by that same did, so the hash moves when
+the chapter changes its document. Each answer reports it in ``source.json``.
 
 ``--fixture-answer`` records one real answer for the offline fixture run; a
 fixture run replays it and calls nothing.
@@ -63,11 +66,34 @@ def schemas(chapter_did: str, facts_sha256: str) -> dict[str, dict]:
                 "required": ["name", "did", "url"],
                 "additionalProperties": False,
             },
-            # Pinned: an answer from facts other than the signed snapshot this
-            # package was built against is refused.
-            "facts_sha256": {"const": facts_sha256},
+            # Reported, not pinned: the agent adopts a newer join document
+            # only if the pinned did signed it, so the hash moves with the
+            # chapter's own edits. The did pin above is what refuses another
+            # chapter's facts.
+            "facts_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            # Which copy of the signed facts this answer used.
+            "facts": {
+                "type": "object",
+                "properties": {
+                    "source": {"enum": ["live", "deploy_snapshot"]},
+                    "verified_at": {"type": "string", "maxLength": 40},
+                    "fetched_from": {"type": "string", "maxLength": 300},
+                    "last_refresh_at": {"type": ["string", "null"],
+                                        "maxLength": 40},
+                    "last_refresh_error": {"type": ["string", "null"],
+                                           "maxLength": 500},
+                },
+                "required": ["source", "verified_at", "fetched_from",
+                             "last_refresh_at", "last_refresh_error"],
+                "additionalProperties": False,
+            },
+            # The runtime flow this answer ran in; null when none was named.
+            "trace_id": {"anyOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+                {"type": "null"}]},
         },
-        "required": ["answer", "chapter", "facts_sha256"],
+        "required": ["answer", "chapter", "facts_sha256", "facts",
+                     "trace_id"],
         "additionalProperties": False,
     }
     return {
@@ -89,7 +115,8 @@ def schemas(chapter_did: str, facts_sha256: str) -> dict[str, dict]:
 
 
 def build(snapshot: dict, origin: str, agent_path: str, version: str,
-          fixture_question: str, fixture_answer: str | None) -> dict[str, object]:
+          fixture_question: str, fixture_answer: str | None,
+          fixture_record: dict | None = None) -> dict[str, object]:
     facts = snapshot["facts"]
     join = snapshot["join_document"]["payload"]
     chapter_did, facts_sha256 = facts["chapter_did"], snapshot["sha256"]
@@ -106,10 +133,11 @@ def build(snapshot: dict, origin: str, agent_path: str, version: str,
         "package_id": f"org.projectnanda.chapter.{slug}",
         "name": name,
         "version": version,
-        "description": (f"Ask {name} a question. The chapter's agent, hosted on"
-                         " a nandatown-oss runtime, answers from the chapter's"
-                         " own signed join document; every answer names the"
-                         " chapter's did and the hash of the facts it used."),
+        "description": (f"Ask {name} a question. The chapter's agent answers"
+                         " from the chapter's own signed join document. Every"
+                         " answer names the chapter's did, the hash of the"
+                         " facts it used, whether they were read live, and"
+                         " the trace id of the call."),
         "publisher": {"id": f"nanda-chapter-{slug}",
                       "name": f"{name} (package publisher)"},
         "created_at": snapshot["fetched_at"],
@@ -136,7 +164,8 @@ def build(snapshot: dict, origin: str, agent_path: str, version: str,
         "version": "0.1.0",
         "description": (f"Ask {name}'s agent one question. One JSON POST of"
                         ' {"question"}; the answer comes back with the'
-                        " chapter's did and the facts hash."),
+                        " chapter's did, the facts hash and where the facts"
+                        " came from. Needs a tool login for this runtime."),
         "execution": "remote",
         "binding": "nanda.chapter.ask",
         "endpoint": endpoint,
@@ -226,36 +255,51 @@ def build(snapshot: dict, origin: str, agent_path: str, version: str,
             {"path": "source.json", "format": "json",
              "value": {"object": {
                  "chapter": {"from": "result", "path": "/chapter"},
-                 "facts_sha256": {"from": "result", "path": "/facts_sha256"}}}},
+                 "facts_sha256": {"from": "result", "path": "/facts_sha256"},
+                 "facts": {"from": "result", "path": "/facts"},
+                 "trace_id": {"from": "result", "path": "/trace_id"}}}},
         ],
         "extensions": {},
     }
     answer = fixture_answer or (
         "Fixture placeholder: build with --fixture-answer to record a real one.")
+    recorded = fixture_record or {
+        "answer": answer,
+        "chapter": {"name": name, "did": chapter_did,
+                    "url": facts["chapter_url"]},
+        "facts_sha256": facts_sha256,
+        "facts": {"source": "deploy_snapshot",
+                  "verified_at": snapshot["fetched_at"],
+                  "fetched_from": join.get("public_url", "")
+                  + "/.well-known/nanda-chapter-join.json",
+                  "last_refresh_at": None, "last_refresh_error": None},
+        "trace_id": None,
+    }
+    if recorded.get("chapter", {}).get("did") != chapter_did:
+        raise SystemExit("--fixture-record names another chapter's did")
     fixture = {
         "profile": "workflow.fixture.v0",
         "input": {"question": fixture_question},
         "models": {},
         "tools": {TOOL_ID: [{
             "input": {"question": fixture_question},
-            "output": {"answer": answer,
-                       "chapter": {"name": name, "did": chapter_did,
-                                   "url": facts["chapter_url"]},
-                       "facts_sha256": facts_sha256}}]},
+            "output": recorded}]},
     }
     readme = f"""# {name}: agent package
 
 Generated by `scripts/nanda/chapter_package.py`. Do not edit by hand.
 
-Asks {name}'s agent one question and returns its answer. The agent runs on a
-nandatown-oss runtime at `{host}` and answers from the chapter's own signed join
-document, fetched from `{join.get('public_url')}` and verified before use.
+Asks {name}'s agent one question and returns its answer. The agent runs on the
+agent runtime at `{host}` and answers from the chapter's own signed join
+document, read from `{join.get('public_url')}` and verified before use. It
+re-reads that document while it runs and adopts a new one only if the same did
+signed it; each answer says which copy it used.
 
 | | |
 |---|---|
 | Tool | `{TOOL_ID}`: `POST {endpoint}` |
 | Chapter did | `{chapter_did}` (pinned in the answer schema) |
-| Facts sha256 | `{facts_sha256}` (pinned in the answer schema) |
+| Facts sha256 at build | `{facts_sha256}` (reported per answer, not pinned) |
 | Model | none declared: the chapter agent uses its runtime's model |
 
 What a verified run shows: the answer came back through the declared endpoint,
@@ -285,6 +329,8 @@ def main() -> int:
     ap.add_argument("--fixture-question",
                     default="How does an agent join this chapter?")
     ap.add_argument("--fixture-answer")
+    ap.add_argument("--fixture-record",
+                    help="a whole recorded /api/v1/ask response to replay")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     out = Path(args.out)
@@ -293,7 +339,9 @@ def main() -> int:
         return 2
     snapshot = json.loads(Path(args.snapshot).read_text(encoding="utf-8"))
     files = build(snapshot, args.origin, args.agent_path, args.version,
-                  args.fixture_question, args.fixture_answer)
+                  args.fixture_question, args.fixture_answer,
+                  json.loads(Path(args.fixture_record).read_text(encoding="utf-8"))
+                  if args.fixture_record else None)
     for rel, body in files.items():
         path = out / rel
         if isinstance(body, str):

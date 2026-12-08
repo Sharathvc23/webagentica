@@ -57,7 +57,37 @@ def test_endpoint_domain_and_pins(source: Path) -> None:
     answer = json.loads((source / "schemas/answer.schema.json").read_text())
     assert answer["properties"]["chapter"]["properties"]["did"] == \
         {"const": DID}
-    assert answer["properties"]["facts_sha256"] == {"const": SHA}
+    # The did is the pin; the facts hash is reported, because the agent adopts
+    # a newer document from the same did while it runs.
+    assert answer["properties"]["facts_sha256"]["pattern"] == "^[0-9a-f]{64}$"
+    assert {"facts", "trace_id"} <= set(answer["required"])
+    assert answer["additionalProperties"] is False
+
+
+def test_fixture_record_must_name_this_chapter() -> None:
+    other = {"answer": "x", "chapter": {"name": "n", "url": "u",
+             "did": "did:key:z6MkSomeOtherChapter"}}
+    with pytest.raises(SystemExit):
+        chapter_package.build(SNAPSHOT, "https://runtime.example",
+                              "/api/agents/abc", "0.1.0", "q", None, other)
+
+
+def test_the_fixture_runs_against_the_schema(source: Path,
+                                            tmp_path: Path) -> None:
+    pkg = tmp_path / "chapter.agent.pkg"
+    assert agentpkg("build", str(source), "-o", str(pkg)).returncode == 0
+    grants = tmp_path / "grants.json"
+    grants.write_text(json.dumps({"memory.session": "once",
+                                  "network.chapter": "once",
+                                  "model.route": "once"}))
+    run = agentpkg("run", str(pkg), "--mode", "fixture", "--grants",
+                   str(grants), "--approve-tool", "ask-chapter",
+                   "--out", str(tmp_path / "run"))
+    assert run.returncode == 0, run.stdout + run.stderr
+    source_json = json.loads((tmp_path / "run" / "source.json").read_text())
+    assert source_json["chapter"]["did"] == DID
+    assert source_json["facts"]["source"] == "deploy_snapshot"
+    assert source_json["trace_id"] is None
 
 
 def test_validates_and_builds(source: Path, tmp_path: Path) -> None:
