@@ -20,7 +20,7 @@ import { cappedLimits } from "../../core/policies/apply.js";
 import { authorizationFromRunPlan, executionPlanFromRunPlan, type ExecutionPlan } from "../../core/execution/plan.js";
 import { failRunRecord, HOST_RUNTIME, isTerminalStatus, RUN_RECORD_SCHEMA, type RunRecord } from "../../core/execution/record.js";
 import { sha256HexSync } from "../../core/hash.js";
-import { bindsHostResource, type ToolRegistry } from "../../core/hosttools.js";
+import { bindsHostResource, toolLoginOrigin, type ToolRegistry } from "../../core/hosttools.js";
 import type { JsonValue } from "../../core/json.js";
 import type { Package } from "../../core/package.js";
 import { validateTaskInput } from "../../core/presentation.js";
@@ -500,6 +500,8 @@ export class RunManager {
           preflight: readiness.preflight,
           archive,
           definitions: definitionsFromRegistry(registry),
+          // The registry was derived with the saved logins, so a login-bearing binding is described as configured, as the plan froze it.
+          describe: { credentialConfigured: (credential) => toolLoginOrigin(credential) !== null },
           resolver,
           modelAvailable: (hostModelId) => stillAvailable(catalog, hostModelId),
           minimumReceiptRemainingSeconds: this.requiredSeconds(limits),
@@ -606,7 +608,7 @@ export class RunManager {
   /** Whether a run under this plan is handed anything from the secret store: a hosted provider's key, a granted record, or the memory for a bound memory tool. */
   private needsSecrets(plan: RunPlan): boolean {
     const provider = plan.model_binding?.provider_id ?? null;
-    return planNeedsMemory(plan) || provider === "openai" || provider === "anthropic";
+    return planNeedsMemory(plan) || provider === "openai" || provider === "anthropic" || plan.tool_bindings.some((binding) => binding.credentials_required);
   }
 
   /**
@@ -616,6 +618,29 @@ export class RunManager {
    * finding 1), the providers' endpoints the plan's origins were computed from, and the origins
    * the plan recorded (D-193), in memory.
    */
+  /** The saved logins of the origins this plan's bound tools send one to; nothing for an unbound or login-free tool. */
+  private async toolLogins(sessionId: string, plan: RunPlan): Promise<Record<string, string>> {
+    if (!plan.tool_bindings.some((binding) => binding.credentials_required)) return {};
+    const bound = new Set(plan.tool_bindings.map((binding) => binding.binding_id));
+    const origins = new Set<string>();
+    for (const definition of definitionsFromRegistry(await this.deps.hooks.toolRegistry(sessionId))) {
+      const origin = bound.has(definition.id) && definition.credential ? toolLoginOrigin(definition.credential) : null;
+      if (origin !== null) origins.add(origin);
+    }
+    const logins: Record<string, string> = {};
+    for (const origin of [...origins].sort()) {
+      const login = await this.deps.settings.toolLogin(origin);
+      if (login !== null) logins[origin] = login;
+    }
+    return logins;
+  }
+
+  /** `{ tools }` when a bound tool sends a login, and nothing otherwise, so a login-free run's message is unchanged. */
+  private async toolLoginsField(sessionId: string, plan: RunPlan): Promise<{ tools?: Record<string, string> }> {
+    const tools = await this.toolLogins(sessionId, plan);
+    return Object.keys(tools).length > 0 ? { tools } : {};
+  }
+
   private async startMessage(runId: string, sessionId: string, plan: RunPlan): Promise<HostStartMessage> {
     const settings = await this.deps.settings.settings();
     const connections = connectionsFor(settings, await this.deps.settings.keyPresence());
@@ -642,7 +667,7 @@ export class RunManager {
     return {
       type: "host.start",
       runId,
-      credentials: { openai: provider === "openai" ? await this.deps.settings.key("openai") : null, anthropic: provider === "anthropic" ? await this.deps.settings.key("anthropic") : null },
+      credentials: { openai: provider === "openai" ? await this.deps.settings.key("openai") : null, anthropic: provider === "anthropic" ? await this.deps.settings.key("anthropic") : null, ...(await this.toolLoginsField(sessionId, plan)) },
       memory,
       settings: {
         ollamaBaseUrl: connection("ollama")?.base_url ?? null,

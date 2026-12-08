@@ -128,7 +128,12 @@ What it shows today, on the WebAir demo site:
    its task names, by an opaque `file_<id>`, and the audit records the read by that id and the
    hash, never a name or a folder. **Settings → Services**: an optional Crossref contact e-mail
    (Crossref's "polite pool"); none is sent unless you enter one, and whether one is set is part
-   of what you approve (changing it makes prepared plans stale). **Settings → Policies → Run
+   of what you approve (changing it makes prepared plans stale). **Settings → Services → Tool
+   logins**: a bearer login for one HTTPS origin, encrypted under your passphrase like the
+   provider keys. A package's remote tool whose declared endpoint is exactly that origin sends it
+   as `Authorization: Bearer`; a tool at any other address gets nothing. The login enters the
+   binding as a required, configured credential, so saving or removing one makes prepared plans
+   stale, and a run is handed only the logins of its own bound tools. **Settings → Policies → Run
    limits** (B-118, D-084): the bounds every run is held to, the reference's defaults (600 s,
    120,000 tokens, 32 remote calls) unless you change them; **Use the long-run limits** sets what
    the reference host used for Literature Review (4,500 s, 180,000 tokens, 45 remote calls,

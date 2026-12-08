@@ -21,6 +21,11 @@ import type { InBrowserEntry } from "../../core/models/in-browser-catalog.js";
 export interface HostCredentials {
   openai: string | null;
   anthropic: string | null;
+  /**
+   * The saved tool logins (Settings → Services) of the origins this plan's bound tools send one
+   * to, by origin, and no others. Absent or empty when no bound tool takes a login.
+   */
+  tools?: Record<string, string>;
 }
 
 export interface HostRunSettings {

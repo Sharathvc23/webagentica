@@ -240,3 +240,55 @@ describe("locked", () => {
     expect(((await h.controller.handle({ type: "settings.get" }, PAGE)) as SettingsView).keys).toEqual({});
   });
 });
+
+describe("tool logins (Settings → Services)", () => {
+  const WEBAIR_ORIGIN = "https://webagents-webair-production.up.railway.app";
+  const TOKEN = "tool-login-test-value-not-real";
+  const SEARCH_INPUT = { request: "Find me a nonstop flight from Boston to Zurich on 9 October under $900.", booking: false, purchase: { quote_id: "", fare_id: "" } };
+
+  it("a saved login goes to its own origin's tool calls only, is never shown, and saving or removing it makes a prepared plan stale", async () => {
+    const model = scriptedOllama(webairModelAnswers());
+    const tool = scriptedOrigin();
+    const h = makeHarness({ transports: { model: model.transport, tool: tool.transport } });
+    const session = await trustedSession(h);
+    const before = (await h.controller.handle({ type: "authorization.useProfile", sessionId: session.session.id, packageDigest: SHIPPED.webair040.digest, profileId: "search", resourceSelections: {}, prepare: true }, PAGE)) as AuthorizeResult;
+    expect(before.run_plan?.preflight.ready).toBe(true);
+
+    const saved = (await h.controller.handle({ type: "settings.setToolLogin", origin: `${WEBAIR_ORIGIN}/`, token: TOKEN }, PAGE)) as SettingsView;
+    expect(saved.tool_logins).toEqual([WEBAIR_ORIGIN]);
+    expect(JSON.stringify(saved)).not.toContain(TOKEN);
+    // The plan froze the binding without a login: it is stale now, and Run says so.
+    const stale = (await h.controller.handle({ type: "run.readiness", sessionId: session.session.id }, PAGE)) as RunReadiness;
+    expect(stale.ready).toBe(false);
+
+    const after = (await h.controller.handle({ type: "authorization.useProfile", sessionId: session.session.id, packageDigest: SHIPPED.webair040.digest, profileId: "search", resourceSelections: {}, prepare: true }, PAGE)) as AuthorizeResult;
+    expect(after.run_plan?.preflight.ready, JSON.stringify(after.plan_refused)).toBe(true);
+    const plan = after.run_plan!.run_plan;
+    expect(plan.tool_bindings.filter((binding) => binding.credentials_required).length).toBeGreaterThan(0);
+    await h.controller.handle({ type: "run.start", sessionId: session.session.id, runPlanId: plan.run_plan_id, runPlanSha256: plan.run_plan_sha256, input: SEARCH_INPUT }, PAGE);
+    await h.h_drain();
+    const run = (await h.controller.handle({ type: "run.get", runId: h.host.started[0]!.runId }, PAGE)) as RunView;
+    expect(run.status).toBe("completed");
+    expect(h.host.started[0]?.credentials).toEqual({ openai: null, anthropic: null, tools: { [WEBAIR_ORIGIN]: TOKEN } });
+    expect(tool.seen.length).toBeGreaterThan(0);
+    for (const request of tool.seen) {
+      expect(request.url.startsWith(`${WEBAIR_ORIGIN}/`)).toBe(true);
+      expect(request.headers.authorization).toBe(`Bearer ${TOKEN}`);
+    }
+    for (const request of model.seen) expect(JSON.stringify(request)).not.toContain(TOKEN);
+
+    // Removed: the plan that sent it is stale, and nothing is listed.
+    const removed = (await h.controller.handle({ type: "settings.setToolLogin", origin: WEBAIR_ORIGIN, token: null }, PAGE)) as SettingsView;
+    expect(removed.tool_logins).toEqual([]);
+    expect(((await h.controller.handle({ type: "run.readiness", sessionId: session.session.id }, PAGE)) as RunReadiness).ready).toBe(false);
+  });
+
+  it("refuses an origin that is not one https host, and a locked store refuses to save one", async () => {
+    const h = makeHarness();
+    for (const origin of ["http://example.com", "https://example.com:8443", "https://example.com/path", "https://user@example.com", "https://localhost", `https://${"a".repeat(45)}.com`]) {
+      expect((await refused(h.controller.handle({ type: "settings.setToolLogin", origin, token: TOKEN }, PAGE))).code, origin).toBe("invalid_request");
+    }
+    await h.controller.handle({ type: "secrets.lock" }, PAGE);
+    expect((await refused(h.controller.handle({ type: "settings.setToolLogin", origin: WEBAIR_ORIGIN, token: TOKEN }, PAGE))).code).toBe("store_locked");
+  });
+});

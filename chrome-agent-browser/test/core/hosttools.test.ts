@@ -19,6 +19,8 @@ import {
   normalizeRegistry,
   planToolBindings,
   toolContract,
+  toolLoginOrigin,
+  toolLoginSource,
   toolRegistryReference,
   toolRequirementSet,
   UNBOUND,
@@ -172,5 +174,45 @@ describe("the Chrome host registry (D-054)", () => {
     expect(search.status).toBe("incompatible");
     expect(search.binding?.violated).toEqual(["endpoint_domain"]);
     expect(search.reason).toMatch(/endpoint_domain/u);
+  });
+});
+
+describe("tool logins (Settings → Services)", () => {
+  const origin = "https://webagents-webair-production.up.railway.app";
+  const now = new Date("2026-10-06T12:00:00.000Z");
+
+  it("a login saved for exactly a tool's declared origin becomes that binding's required, configured credential, and moves its digest", async () => {
+    const pkg = await webair040();
+    const plain = await buildHostToolRegistry(pkg, { resourceTypes: await vaultTypes(), runtimeVersion: "0.1.0", now });
+    const withLogin = await buildHostToolRegistry(pkg, { resourceTypes: await vaultTypes(), runtimeVersion: "0.1.0", now, toolLogins: [origin] });
+    const source = toolLoginSource(origin)!;
+    expect(source).toBe("settings:tool-login:webagents-webair-production.up.railway.app");
+    for (const binding of withLogin.bindings.filter((item) => item.implementation_kind === "json_http")) {
+      expect(binding.credentials).toEqual({ required: true, configured: true, source });
+      expect(binding.description).toMatch(/sent as its bearer token, to that origin only/u);
+      const before = plain.bindings.find((item) => item.id === binding.id)!;
+      expect(await bindingDigest(binding)).not.toBe(await bindingDigest(before));
+    }
+    // Host-resource bindings take no login.
+    for (const binding of withLogin.bindings.filter((item) => item.implementation_kind === "host_resource")) expect(binding.credentials.required).toBe(false);
+    // Every tool stays bound: a configured required credential is not a gap.
+    const evaluation = await evaluateRegistry(pkg, withLogin);
+    const remote = withLogin.bindings.filter((item) => item.implementation_kind === "json_http").map((item) => item.tool_id);
+    for (const tool of evaluation.tools.filter((item) => remote.includes(item.tool_id))) expect(tool.status).toBe(BOUND);
+  });
+
+  it("a login for any other origin is never attached", async () => {
+    const pkg = await webair040();
+    const registry = await buildHostToolRegistry(pkg, { resourceTypes: await vaultTypes(), runtimeVersion: "0.1.0", now, toolLogins: ["https://webagents-webair-production.up.railway.app.evil.example", "https://evil.example"] });
+    for (const binding of registry.bindings.filter((item) => item.implementation_kind === "json_http")) expect(binding.credentials).toEqual({ required: false, configured: false, source: null });
+  });
+
+  it("names a source only when it fits a registry entry, and reads the origin back from it alone", () => {
+    expect(toolLoginSource(`https://${"a".repeat(40)}.com`)).not.toBeNull();
+    expect(toolLoginSource(`https://${"a".repeat(41)}.com`)).toBeNull();
+    expect(toolLoginSource("http://example.com")).toBeNull();
+    expect(toolLoginOrigin({ kind: "settings", name: "tool-login:runtime.example.com" })).toBe("https://runtime.example.com");
+    expect(toolLoginOrigin({ kind: "settings", name: "crossref.contact" })).toBeNull();
+    expect(toolLoginOrigin({ kind: "env", name: "tool-login:runtime.example.com" })).toBeNull();
   });
 });

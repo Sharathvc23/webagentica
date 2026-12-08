@@ -107,6 +107,8 @@ export type Request =
   | { type: "settings.get" }
   | { type: "settings.set"; settings: unknown }
   | { type: "settings.setKey"; provider: ProviderId; key: string | null }
+  /** Settings → Services: save (or, with null, remove) the bearer login a package's remote tool sends to exactly this origin. */
+  | { type: "settings.setToolLogin"; origin: string; token: string | null }
   /** The Memory page and Settings → Memory (T19, memory.v0). Every write needs the unlocked store. */
   | { type: "memory.get" }
   | { type: "memory.reveal"; recordId: string; pointer: string }
@@ -492,6 +494,8 @@ export interface SettingsView {
   settings: Settings;
   /** Which hosted providers have a key; never the key. */
   keys: Record<string, boolean>;
+  /** The origins a tool login is saved for (Settings → Services); never the login. */
+  tool_logins: string[];
 }
 
 /** Settings → Files: what this browser holds for runs to read, and the bounds (T6, D-083). */
@@ -1062,6 +1066,9 @@ export function parseRequest(value: unknown): Request {
     case "settings.setKey":
       only(fields, ["type", "provider", "key"]);
       return { type, provider: provider(fields.provider), key: fields.key === null || fields.key === undefined ? null : text(fields.key, "key", 512) };
+    case "settings.setToolLogin":
+      only(fields, ["type", "origin", "token"]);
+      return { type, origin: text(fields.origin, "origin", 256), token: fields.token === null || fields.token === undefined ? null : text(fields.token, "token", 4096) };
     case "files.list":
       only(fields, ["type"]);
       return { type };

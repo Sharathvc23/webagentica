@@ -31,7 +31,7 @@ import { BoundModelRouter } from "../../core/models/router.js";
 import type { ModelRequestObserver } from "../../core/models/transport.js";
 import { loadPackageBytes } from "../../core/package.js";
 import type { PdfTextReader, SelectedFileAttachment, SelectedFiles } from "../../core/tools/adapters/selected-file.js";
-import { CROSSREF_CONTACT_SOURCE } from "../../core/hosttools.js";
+import { CROSSREF_CONTACT_SOURCE, toolLoginOrigin } from "../../core/hosttools.js";
 import { definitionsFromRegistry, type CredentialSource } from "../../core/tools/definitions.js";
 import { Pacer } from "../../core/tools/pacer.js";
 import type { AuditEvent } from "../../core/types.js";
@@ -347,6 +347,8 @@ export function executeRun(deps: ExecuteDeps): ExecutionHandle {
         runtimeVersion: message.settings.runtimeVersion,
         now: now(),
         contactConfigured: contact !== null,
+        // The logins the service worker handed this run: only those of its bound tools' origins.
+        toolLogins: Object.keys(message.credentials.tools ?? {}),
       });
       const definitions = definitionsFromRegistry(registry);
       const plan = run.invocation.plan;
@@ -385,6 +387,12 @@ export function executeRun(deps: ExecuteDeps): ExecutionHandle {
       };
       // The one optional setting a binding may send: the person's Crossref contact (D-081).
       const optional = (credential: CredentialSource): string | null => (`${credential.kind}:${credential.name}` === CROSSREF_CONTACT_SOURCE ? contact : null);
+      // A tool's saved login (Settings → Services), by the origin its binding names, or the optional contact.
+      const toolLogins = message.credentials.tools ?? {};
+      const credentialOf = (credential: CredentialSource): string | null => {
+        const origin = toolLoginOrigin(credential);
+        return origin !== null ? (Object.hasOwn(toolLogins, origin) ? toolLogins[origin]! : null) : optional(credential);
+      };
       // The run's memory context (memory.v0 §7): the scan set, the granted targets, the agent document.
       const targets = new Map<string, Pick<MemoryRecord, "sealed" | "type">>();
       for (const id of grantedIds) {
@@ -407,8 +415,8 @@ export function executeRun(deps: ExecuteDeps): ExecutionHandle {
         tools: {
           definitions,
           transport: transports.tool,
-          credentials: optional,
-          describe: { credentialConfigured: (credential) => optional(credential) !== null },
+          credentials: credentialOf,
+          describe: { credentialConfigured: (credential) => credentialOf(credential) !== null },
           files,
           pacer: new Pacer(),
           observe: (request) => record("tool", request.tool_id, request.url, request.body),

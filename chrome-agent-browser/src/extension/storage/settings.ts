@@ -23,6 +23,8 @@ import type { ModelOverride, ProviderConnection, ProviderId } from "../../core/m
 import { hasEndpoint, isLoopbackBase, OLLAMA_LOOPBACK_HOSTS, PROVIDER_IDS } from "../../core/models/catalog.js";
 import { DEFAULT_HOST_LIMITS, normalizeHostLimits, type HostExecutionLimits } from "../../core/execution/limits.js";
 import { validContact } from "../../core/tools/adapters/crossref.js";
+import { safeOrigin } from "../../core/tools/definitions.js";
+import { toolLoginSource } from "../../core/hosttools.js";
 import type { PresetId } from "../../core/types.js";
 import { DEFAULT_IDLE_LOCK_MINUTES, IDLE_LOCK_MINUTES, type SecretStore, utf8 } from "../../core/secrets.js";
 import { emptyVaultDocument, generateVaultKey, KEY_BYTES, type VaultDocument } from "../../core/vault.js";
@@ -34,6 +36,12 @@ export const VAULT_KEY = "vault";
 export const VAULT_HMAC_KEY = "vaultKey";
 /** The secret store's entry names (D-191). */
 export const PROVIDER_KEY_ENTRY = (provider: ProviderId): string => `provider_key:${provider}`;
+/**
+ * A tool login's entry, by the origin's host (Settings → Services). An entry name admits no dot,
+ * so each dot is written as `_`, which a host this store accepts never contains.
+ */
+export const TOOL_LOGIN_ENTRY_PREFIX = "tool_login:";
+export const TOOL_LOGIN_ENTRY = (origin: string): string => `${TOOL_LOGIN_ENTRY_PREFIX}${origin.slice("https://".length).replace(/\./gu, "_")}`;
 export const VAULT_ENTRY = "vault";
 export const VAULT_KEY_ENTRY = "vault_key";
 /** The memory's two keys in the secret store (T19, D-221): the HMAC digest key and the AES data key for sealed values at rest. */
@@ -362,6 +370,33 @@ export class SettingsStorage {
     await this.secrets.putText(PROVIDER_KEY_ENTRY(provider), trimmed);
   }
 
+  /** The origins a tool login is saved for; readable while locked, as key presence is. */
+  async toolLoginOrigins(): Promise<string[]> {
+    return (await this.secrets.names())
+      .filter((name) => name.startsWith(TOOL_LOGIN_ENTRY_PREFIX))
+      .map((name) => `https://${name.slice(TOOL_LOGIN_ENTRY_PREFIX.length).replace(/_/gu, ".")}`)
+      .sort();
+  }
+
+  /** The login for one origin, for a run's start message only. */
+  async toolLogin(origin: string): Promise<string | null> {
+    const name = TOOL_LOGIN_ENTRY(toolLoginOriginOf(origin));
+    if (!(await this.secrets.has(name))) return null;
+    const value = await this.secrets.getText(name);
+    return value !== null && value.length > 0 ? value : null;
+  }
+
+  async setToolLogin(origin: string, token: string | null): Promise<void> {
+    const name = TOOL_LOGIN_ENTRY(toolLoginOriginOf(origin));
+    if (token === null || token.trim().length === 0) {
+      if (await this.secrets.has(name)) await this.secrets.delete(name);
+      return;
+    }
+    const trimmed = token.trim();
+    if (trimmed.length > 4096 || /[\u0000-\u001f\u007f\s]/u.test(trimmed)) throw new TypeError("a tool login must be one line of at most 4096 printable characters");
+    await this.secrets.putText(name, trimmed);
+  }
+
   async vaultDocument(): Promise<VaultDocument> {
     const text = await this.secrets.getText(VAULT_ENTRY);
     if (text === null) return emptyVaultDocument();
@@ -473,4 +508,19 @@ export class SettingsStorage {
     await this.area.set({ [INSTANCE_ID_KEY]: fresh });
     return fresh;
   }
+}
+
+/**
+ * The one form a tool login's origin takes: `https://<host>` on port 443, lower-cased, a host of
+ * letters, digits, dots and hyphens short enough for its entry name and its binding source
+ * (`settings:tool-login:<host>` is at most 64 characters, so the host is at most 44).
+ */
+export function toolLoginOriginOf(value: string): string {
+  const origin = safeOrigin(value.trim());
+  if (origin === null) throw new TypeError("a tool login's origin must be an https origin on port 443, with no path, query or credentials");
+  const host = origin.slice("https://".length);
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/u.test(host) || TOOL_LOGIN_ENTRY(origin).length > 64 || toolLoginSource(origin) === null) {
+    throw new TypeError("a tool login's host must be a DNS name of at most 44 characters");
+  }
+  return origin;
 }

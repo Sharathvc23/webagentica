@@ -512,6 +512,8 @@ export class Controller {
         return this.setSettings(request.settings);
       case "settings.setKey":
         return this.setKey(request.provider, request.key);
+      case "settings.setToolLogin":
+        return this.setToolLogin(request.origin, request.token);
       case "memory.get":
         return this.memory.view();
       case "memory.reveal":
@@ -1677,7 +1679,7 @@ export class Controller {
   private readonly permissionWork = new SerialQueue();
 
   async settingsView(): Promise<SettingsView> {
-    return { settings: await this.deps.settings.settings(), keys: await this.deps.settings.keyPresence() };
+    return { settings: await this.deps.settings.settings(), keys: await this.deps.settings.keyPresence(), tool_logins: await this.deps.settings.toolLoginOrigins() };
   }
 
   async setSettings(raw: unknown): Promise<SettingsView> {
@@ -1696,7 +1698,7 @@ export class Controller {
     const saved = await this.deps.settings.saveSettings(normalizeSettings(raw));
     this.invalidateCatalog(); // connections or caps may have changed
     this.deps.broadcast({ type: "event.settings" });
-    return { settings: saved, keys: await this.deps.settings.keyPresence() };
+    return { settings: saved, keys: await this.deps.settings.keyPresence(), tool_logins: await this.deps.settings.toolLoginOrigins() };
   }
 
   async setKey(provider: ProviderId, key: string | null): Promise<SettingsView> {
@@ -1708,6 +1710,21 @@ export class Controller {
       throw reject("invalid_request", error instanceof Error ? error.message : "invalid key");
     }
     this.invalidateCatalog();
+    this.deps.broadcast({ type: "event.settings" });
+    return this.settingsView();
+  }
+
+  /**
+   * Save or remove a tool login (Settings → Services). Whether a login is saved for a tool's origin
+   * is part of that tool's binding, so a plan prepared before the change goes stale.
+   */
+  async setToolLogin(origin: string, token: string | null): Promise<SettingsView> {
+    try {
+      await this.deps.settings.setToolLogin(origin, token);
+    } catch (error) {
+      if (error instanceof CoreError) throw error; // store_locked, store_no_passphrase
+      throw reject("invalid_request", error instanceof Error ? error.message : "invalid tool login");
+    }
     this.deps.broadcast({ type: "event.settings" });
     return this.settingsView();
   }
@@ -1820,7 +1837,8 @@ export class Controller {
     const unlocked = (await this.secretsState()) === "unlocked";
     const types = await this.memory.resourceTypeFacts(requestedTypesOf(live.pkg));
     const contactConfigured = (await this.deps.settings.settings()).services.crossref_contact !== null;
-    return buildHostToolRegistry(live.pkg, { resourceTypes: types, agentTools: unlocked ? agentToolDigests() : null, runtimeVersion: this.version, now: this.clock(), contactConfigured });
+    const toolLogins = await this.deps.settings.toolLoginOrigins();
+    return buildHostToolRegistry(live.pkg, { resourceTypes: types, agentTools: unlocked ? agentToolDigests() : null, runtimeVersion: this.version, now: this.clock(), contactConfigured, toolLogins });
   }
 
   private async toolEvaluation(live: LiveSession, decisions?: Record<string, Decision>, approvals?: Record<string, boolean>): Promise<{ registry: ToolRegistry; evaluation: RegistryEvaluation }> {

@@ -117,6 +117,8 @@ export function refreshProbes(view: SettingsView, state: SettingsPageState, prob
 export interface SettingsPageActions {
   onSave: (settings: Settings) => void;
   onSetKey: (provider: ProviderId, key: string | null) => void;
+  /** Settings → Services: save, or with null remove, the login a package's remote tool sends to exactly one origin. */
+  onSetToolLogin?: (origin: string, token: string | null) => void;
   onProbe: (provider: ProviderId) => void;
   /** The Models tab was chosen: clear the results and test the enabled connections again (`refreshProbes`). */
   onOpenModels?: () => void;
@@ -636,7 +638,33 @@ function servicesView(view: SettingsView, actions: SettingsPageActions): HTMLEle
       ),
       row("Sent now", view.settings.services.crossref_contact ? "a contact address (mailto)" : "no contact address"),
     ),
+    toolLoginsCard(view, actions),
   ];
+}
+
+/** Settings → Services: the logins a package's remote tool may send, each to exactly one origin. */
+function toolLoginsCard(view: SettingsView, actions: SettingsPageActions): HTMLElement {
+  const origin = el("input", { className: "ab-input", attrs: { name: "tool-login-origin", type: "url", placeholder: "https://service.example", autocomplete: "off", "aria-label": "Service origin" } });
+  const token = el("input", { className: "ab-input", attrs: { name: "tool-login-token", type: "password", placeholder: "the login (bearer token): stored in this browser only, never shown again", autocomplete: "off", "aria-label": "Login token" } });
+  const saved = view.tool_logins ?? [];
+  return card(
+    "Tool logins",
+    el("p", { className: "ab-hint", text: "Some agents call a service that wants you signed in. Save that service's login here and a tool declared for exactly that origin sends it, as a bearer token, to that origin and nowhere else; a tool at any other address gets nothing. Logins are encrypted at rest under your passphrase (Settings → Security). Whether a tool sends one is part of what you approve: saving or removing a login makes prepared run plans stale." }),
+    el("label", { className: "ab-field" }, el("span", { text: "Origin" }), origin),
+    el("label", { className: "ab-field" }, el("span", { text: "Login" }), token),
+    el(
+      "div",
+      { className: "ab-actions" },
+      button("Save login", () => {
+        const value = token.value;
+        token.value = "";
+        if (origin.value.trim() && value.trim()) actions.onSetToolLogin?.(origin.value.trim(), value);
+      }, { variant: "primary" }),
+    ),
+    saved.length === 0
+      ? el("p", { className: "ab-empty", text: "No tool login saved." })
+      : el("div", {}, ...saved.map((item) => el("div", { className: "ab-field ab-inline" }, el("code", { text: item }), " ", chip("login saved", "good"), " ", button("Remove", () => actions.onSetToolLogin?.(item, null), { variant: "danger" })))),
+  );
 }
 
 function aboutView(view: SettingsView, status: StatusInfo | null, actions: SettingsPageActions): HTMLElement[] {

@@ -1039,6 +1039,19 @@ function settingsView(): HTMLElement[] {
           },
         );
       },
+      onSetToolLogin: (origin, token) => {
+        send<SettingsView>({ type: "settings.setToolLogin", origin, token }).then(
+          (saved) => {
+            state.settings = saved;
+            state.settingsPage.notice = token ? `Login saved for ${origin}.` : `Login removed for ${origin}.`;
+            render();
+          },
+          (error: unknown) => {
+            state.error = describeError(error);
+            render();
+          },
+        );
+      },
       onProbe: (provider) => probeProvider(provider),
       onOpenModels: () => openModels(),
       onPickFiles: () => void pickFiles(),

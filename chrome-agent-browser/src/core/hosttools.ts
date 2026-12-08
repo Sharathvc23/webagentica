@@ -851,6 +851,12 @@ export interface HostToolRegistryOptions {
   now?: Date;
   /** Whether the person entered a Crossref contact address in Settings → Services (D-081). */
   contactConfigured?: boolean;
+  /**
+   * The HTTPS origins the person saved a tool login for (Settings → Services). A generic remote
+   * binding whose declared endpoint is exactly one of these origins sends that login as its
+   * bearer; the login is keyed by origin, so a package cannot point it anywhere else.
+   */
+  toolLogins?: readonly string[];
 }
 
 export const CHROME_TOOL_REGISTRY_SOURCE =
@@ -862,6 +868,22 @@ export const CROSSREF_HOST = "api.crossref.org";
 
 /** Where the Crossref adapter's optional contact address comes from (Settings → Services, D-081). */
 export const CROSSREF_CONTACT_SOURCE = "settings:crossref.contact";
+
+/** Where a tool login for one origin comes from (Settings → Services): `settings:tool-login:<host>`. */
+export const TOOL_LOGIN_SOURCE_PREFIX = "settings:tool-login:";
+
+/** The credential source naming the login for `origin`, or null when the name would not fit a registry entry. */
+export function toolLoginSource(origin: string): string | null {
+  if (!origin.startsWith("https://")) return null;
+  const source = `${TOOL_LOGIN_SOURCE_PREFIX}${origin.slice("https://".length)}`;
+  return source.length <= 64 ? source : null;
+}
+
+/** The origin a `settings:tool-login:<host>` credential names, or null for any other source. */
+export function toolLoginOrigin(credential: { kind: string; name: string }): string | null {
+  const source = `${credential.kind}:${credential.name}`;
+  return source.startsWith(TOOL_LOGIN_SOURCE_PREFIX) ? `https://${source.slice(TOOL_LOGIN_SOURCE_PREFIX.length)}` : null;
+}
 
 interface HostImplementation {
   binding: string;
@@ -988,6 +1010,13 @@ export async function buildHostToolRegistry(pkg: Package, options: HostToolRegis
       // when the signed declaration lists Crossref's domain, so the person's grant of the tool's
       // network permission covers the lookup.
       const fallback = contract.binding === CITATION_RESOLVE && contract.domains.includes(CROSSREF_HOST) ? { implementation_id: CROSSREF_DOI_IMPLEMENTATION.id, implementation_version: CROSSREF_DOI_IMPLEMENTATION.version, endpoint: { origin: CROSSREF_ORIGIN, path: CROSSREF_DOI_PATH, method: "GET" } } : null;
+      // A saved tool login for exactly this origin (Settings → Services). A binding with the
+      // citation fallback already carries the Crossref contact as its one credential, so it takes none.
+      const loginSaved = !fallback && contract.endpoint_origin !== null && (options.toolLogins ?? []).includes(contract.endpoint_origin);
+      const loginSource = loginSaved ? toolLoginSource(contract.endpoint_origin!) : null;
+      if (loginSaved && loginSource === null) {
+        notes.push({ code: "tool_login_unusable", detail: `${toolId}: the login saved for ${contract.endpoint_origin} cannot be named in a binding (the host name is too long), so none is sent.` });
+      }
       bindings.push({
         id: `chrome:json_http:${toolId}:1`,
         tool_id: toolId,
@@ -997,7 +1026,7 @@ export async function buildHostToolRegistry(pkg: Package, options: HostToolRegis
         implementation_version: CHROME_JSON_HTTP_IMPLEMENTATION.version,
         display_name: `${toolId}: one HTTPS ${contract.method} to ${contract.endpoint_origin}${contract.endpoint_path}`,
         description:
-          `This browser's generic JSON-over-HTTPS adapter, bound to exactly the origin, path, method and schemas the package declares for this tool. No other request shape, path or destination is reachable through it; no credential is attached.${fallback ? ` When the service is unavailable for a DOI, this browser looks that DOI up at ${CROSSREF_ORIGIN}/works/ instead (its built-in Crossref lookup, at the same pace as Crossref search) and says so in the answer.` : ""}`,
+          `This browser's generic JSON-over-HTTPS adapter, bound to exactly the origin, path, method and schemas the package declares for this tool. No other request shape, path or destination is reachable through it; ${loginSource ? `the login you saved for ${contract.endpoint_origin} is sent as its bearer token, to that origin only.` : "no credential is attached."}${fallback ? ` When the service is unavailable for a DOI, this browser looks that DOI up at ${CROSSREF_ORIGIN}/works/ instead (its built-in Crossref lookup, at the same pace as Crossref search) and says so in the answer.` : ""}`,
         remote: true,
         available: true,
         enabled: true,
@@ -1011,7 +1040,11 @@ export async function buildHostToolRegistry(pkg: Package, options: HostToolRegis
         limits: { timeout_seconds: Math.min(Math.max(contract.timeout_seconds, 1), 120), max_request_bytes: 64 * 1024, max_response_bytes: 4 * 1024 * 1024, max_concurrent: 4 },
         // The fallback's Crossref lookup sends the person's contact address when one is set, as the
         // search binding does, so whether one is set is part of this binding's digest too (D-081, D-153).
-        credentials: fallback ? { required: false, configured: options.contactConfigured === true, source: CROSSREF_CONTACT_SOURCE } : { required: false, configured: false },
+        credentials: fallback
+          ? { required: false, configured: options.contactConfigured === true, source: CROSSREF_CONTACT_SOURCE }
+          : loginSource
+            ? { required: true, configured: true, source: loginSource }
+            : { required: false, configured: false },
         ...(fallback ? { fallback } : {}),
       });
       continue;
