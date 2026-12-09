@@ -622,7 +622,7 @@ function filesView(files: FilesView | null, actions: SettingsPageActions): HTMLE
 }
 
 /** Settings → Services (T6, D-081): what a tool implementation sends on the person's behalf. */
-function servicesView(view: SettingsView, actions: SettingsPageActions): HTMLElement[] {
+function servicesView(view: SettingsView, actions: SettingsPageActions, secrets: SecretsView | null = null): HTMLElement[] {
   const contact = el("input", { className: "ab-input", attrs: { type: "email", name: "crossref-contact", autocomplete: "email", placeholder: "you@example.org", "aria-label": "Crossref contact e-mail" } });
   contact.value = view.settings.services.crossref_contact ?? "";
   return [
@@ -638,28 +638,38 @@ function servicesView(view: SettingsView, actions: SettingsPageActions): HTMLEle
       ),
       row("Sent now", view.settings.services.crossref_contact ? "a contact address (mailto)" : "no contact address"),
     ),
-    toolLoginsCard(view, actions),
+    toolLoginsCard(view, actions, secrets),
   ];
 }
 
 /** Settings → Services: the logins a package's remote tool may send, each to exactly one origin. */
-function toolLoginsCard(view: SettingsView, actions: SettingsPageActions): HTMLElement {
+function toolLoginsCard(view: SettingsView, actions: SettingsPageActions, secrets: SecretsView | null = null): HTMLElement {
+  // A login is kept only in the protected store, so with no passphrase there is nowhere to keep it.
+  // Say so before the person types one, rather than clearing the field and failing elsewhere.
+  const noPassphrase = secrets?.state === "no_passphrase";
   const origin = el("input", { className: "ab-input", attrs: { name: "tool-login-origin", type: "url", placeholder: "https://service.example", autocomplete: "off", "aria-label": "Service origin" } });
   const token = el("input", { className: "ab-input", attrs: { name: "tool-login-token", type: "password", placeholder: "the login (bearer token): stored in this browser only, never shown again", autocomplete: "off", "aria-label": "Login token" } });
   const saved = view.tool_logins ?? [];
   return card(
     "Tool logins",
     el("p", { className: "ab-hint", text: "Some agents call a service that wants you signed in. Save that service's login here and a tool declared for exactly that origin sends it, as a bearer token, to that origin and nowhere else; a tool at any other address gets nothing. Logins are encrypted at rest under your passphrase (Settings → Security). Whether a tool sends one is part of what you approve: saving or removing a login makes prepared run plans stale." }),
+    noPassphrase
+      ? el("div", { className: "ab-banner ab-banner-warn", attrs: { role: "status", "data-tool-login": "no-passphrase" } }, el("strong", { text: "Set a passphrase first. " }), el("span", { text: "A login is kept only in the encrypted store, and that store needs a passphrase: Settings → Security." }))
+      : null,
     el("label", { className: "ab-field" }, el("span", { text: "Origin" }), origin),
     el("label", { className: "ab-field" }, el("span", { text: "Login" }), token),
     el(
       "div",
       { className: "ab-actions" },
-      button("Save login", () => {
-        const value = token.value;
-        token.value = "";
-        if (origin.value.trim() && value.trim()) actions.onSetToolLogin?.(origin.value.trim(), value);
-      }, { variant: "primary" }),
+      (() => {
+        const save = button("Save login", () => {
+          const value = token.value;
+          token.value = "";
+          if (origin.value.trim() && value.trim()) actions.onSetToolLogin?.(origin.value.trim(), value);
+        }, { variant: "primary" });
+        save.disabled = noPassphrase;
+        return save;
+      })(),
     ),
     saved.length === 0
       ? el("p", { className: "ab-empty", text: "No tool login saved." })
@@ -941,7 +951,7 @@ export function renderSettingsPage(view: SettingsView, status: StatusInfo | null
               : state.section === "files"
                 ? filesView(files, actions)
                 : state.section === "services"
-                  ? servicesView(view, actions)
+                  ? servicesView(view, actions, extras.secrets ?? null)
                   : aboutView(view, status, actions);
   return el(
     "div",

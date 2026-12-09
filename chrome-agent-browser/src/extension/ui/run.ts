@@ -169,7 +169,7 @@ export function toolFailureFigures(audit: unknown): string | null {
   const facts = event && typeof event.failure_facts === "object" && event.failure_facts !== null ? (event.failure_facts as Record<string, unknown>) : null;
   const status = typeof facts?.http_status === "number" ? facts.http_status : null;
   if (status === 401 || status === 403) {
-    return `Not logged in: the tool's site answered HTTP ${status}. Save a login for that site in Settings → Services → Tool logins (the package's page names the site and who gives out logins), then run again. If one is saved already, it was not accepted: check or replace it.`;
+    return `Not logged in: the tool's site answered HTTP ${status}. Save a login for that site in Settings → Services → Tool logins (the package's page names the site and who gives out logins). Then come back here, press New run, and press "Use the saved login" before Run. If you did that already, the login was not accepted: check or replace it.`;
   }
   if (status !== null) return `The tool's site answered HTTP ${status}.`;
   return null;
@@ -439,6 +439,9 @@ export class RunPanel {
   private gatedPicks: Record<string, string> = {};
   private granting: string | null = null;
   private gatedError: ErrorBox | null = null;
+  /** "Use the saved login": a re-prepare in flight, and its refusal in plain words. */
+  private reloginBusy = false;
+  private reloginError: string | null = null;
   private readonly summaryEl = el("div", { className: "ab-run-summary" });
   private readonly actionsEl = el("div", { className: "ab-run-actions" });
   private readonly runEl = el("div", { className: "ab-run-view", attrs: { "aria-live": "polite" } });
@@ -965,7 +968,7 @@ export class RunPanel {
     const plan = planState?.run_plan ?? null;
     const preflight = planState?.preflight ?? null;
     const validation = page.technical.validation;
-    const items: Array<{ id: string; label: string; ok: boolean; reason: string | null; section?: "trust" | "authorization" | "model" | "plan"; action?: "unlock" | "allow" | "security" }> = [
+    const items: Array<{ id: string; label: string; ok: boolean; reason: string | null; section?: "trust" | "authorization" | "model" | "plan"; action?: "unlock" | "allow" | "security" | "relogin" }> = [
       {
         id: "verified",
         label: "Package verified",
@@ -990,13 +993,14 @@ export class RunPanel {
     ];
     const declared = authorization?.request.tool_approvals.length ?? 0;
     const approved = plan ? plan.execution.required_tool_ids.length : null;
+    const loginChanged = preflight?.stale_reasons.find((item) => item.code === "tool_login_changed") ?? null;
     items.push({
       id: "tools",
       label: declared > 0 ? (plan ? `Tools bound (${plan.tool_bindings.length} of ${approved} approved; ${plan.execution.denied_tool_ids.length} denied)` : "Tools bound") : "No tools declared",
       ok: declared === 0 || (Boolean(plan) && preflight?.tool_bindings.current !== false && plan!.tool_bindings.length === approved),
       // No plan is the usual case here, and its fix is the button, not a host implementation (Demo 3 rehearsal, F-09).
-      reason: !plan ? "No run plan yet: press Use this agent." : plan.tool_bindings.length !== approved ? "Every approved tool needs a host implementation before a plan can bind it." : "A tool implementation changed or disappeared after the plan was prepared. Prepare a new run plan.",
-      section: "model",
+      reason: !plan ? "No run plan yet: press Use this agent." : plan.tool_bindings.length !== approved ? "Every approved tool needs a host implementation before a plan can bind it." : loginChanged ? loginChanged.message : "A tool implementation changed or disappeared after the plan was prepared. Prepare a new run plan.",
+      ...(loginChanged ? { action: "relogin" as const } : { section: "model" as const }),
     });
     items.push({
       id: "model",
@@ -1016,7 +1020,7 @@ export class RunPanel {
       id: "plan",
       label: "Run plan ready",
       ok: Boolean(plan) && preflight?.ready === true && preflight?.stale !== true && plan!.execution.mode === "model",
-      reason: !plan ? "Authorize the agent to prepare a run plan." : preflight?.stale ? `The run plan is stale: ${preflight.stale_reasons[0]?.message ?? "prepare a new one."}` : plan.execution.mode !== "model" ? "This plan is authority for one tool probe, not for a run." : `The run plan is not ready: ${preflight?.blocking_reasons[0]?.message ?? ""}`,
+      reason: !plan ? "Authorize the agent to prepare a run plan." : loginChanged ? "Waiting on the tool login above." : preflight?.stale ? `The run plan is stale: ${preflight.stale_reasons[0]?.message ?? "prepare a new one."}` : plan.execution.mode !== "model" ? "This plan is authority for one tool probe, not for a run." : `The run plan is not ready: ${preflight?.blocking_reasons[0]?.message ?? ""}`,
       section: "plan",
     });
     const readiness = this.readiness;
@@ -1129,6 +1133,13 @@ export class RunPanel {
         unlock.classList.add("ab-button-small");
         line.append(unlock);
       }
+      if (!item.ok && item.action === "relogin") {
+        const relogin = button(this.reloginBusy ? "Preparing…" : "Use the saved login", () => void this.reprepare());
+        relogin.classList.add("ab-button-small");
+        relogin.disabled = this.reloginBusy;
+        line.append(relogin);
+        if (this.reloginError) line.append(el("span", { className: "ab-error", text: ` ${this.reloginError}` }));
+      }
       if (!item.ok && item.action === "allow" && this.host.requestOrigins) {
         const missing = this.readiness?.missing_origins ?? [];
         const allow = button("Allow", () => void this.host.requestOrigins?.(missing).then(() => this.refreshReadiness()));
@@ -1231,6 +1242,35 @@ export class RunPanel {
       }
       if (this.gatedError) card.append(this.errorBanner(this.gatedError));
       this.gatedHost.append(card);
+    }
+  }
+
+  /**
+   * Prepare the plan again with exactly the decisions already given, after a tool login was saved
+   * or removed. Nothing is widened: same decisions, same tool approvals, same records, same model;
+   * only the host's binding, which now sends (or no longer sends) the login, is bound afresh.
+   */
+  private async reprepare(): Promise<void> {
+    const loaded = this.host.loaded();
+    const view = loaded?.authorization ?? null;
+    const receipt = view?.receipt ?? null;
+    const sessionId = this.sessionId;
+    if (!loaded || !view || !receipt || !sessionId || this.reloginBusy) return;
+    this.reloginBusy = true;
+    this.reloginError = null;
+    this.renderChecklist();
+    const resourceSelections: Record<string, string> = {};
+    for (const grant of receipt.resource_grants) resourceSelections[grant.permission_id] = grant.resource_id;
+    try {
+      await this.host.send<AuthorizeResult>({ type: "authorization.authorize", sessionId, packageDigest: view.package_digest, decisions: { ...receipt.decisions }, toolApprovals: { ...receipt.tool_approvals }, resourceSelections, provenance: receipt.provenance ?? null, prepare: true, modelId: view.run_plan?.run_plan.model_binding?.host_model_id ?? null });
+      this.host.changed?.();
+    } catch (error) {
+      this.reloginError = error instanceof Error ? error.message : String(error);
+    }
+    this.reloginBusy = false;
+    if (!this.disposed) {
+      this.renderChecklist();
+      void this.refreshReadiness();
     }
   }
 

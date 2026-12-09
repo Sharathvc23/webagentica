@@ -648,3 +648,21 @@ describe("Settings → Models additions (T5)", () => {
     expect((await rejecting.controller.probe("openai")).diagnosis).toBeNull();
   });
 });
+
+describe("Settings → Services → Tool logins without a passphrase", () => {
+  it("says to set a passphrase first and holds Save login, instead of clearing the field and failing elsewhere", async () => {
+    const h = makeHarness();
+    const view = (await h.controller.handle({ type: "settings.get" }, PAGE)) as SettingsView;
+    const state = newSettingsPageState();
+    state.section = "services";
+    const actions = { onSave: () => undefined, onSetKey: () => undefined, onProbe: () => undefined, rerender: () => undefined, copy: async () => undefined };
+    const render = (secretsState: string) => renderSettingsPage(view, null, state, actions, null, { indexes: null, policy: null, secrets: { state: secretsState } as never });
+    const save = (root: HTMLElement) => [...root.querySelectorAll("button")].find((b) => b.textContent === "Save login")!;
+    const bare = render("no_passphrase");
+    expect(bare.querySelector('[data-tool-login="no-passphrase"]')?.textContent).toContain("Set a passphrase first.");
+    expect(save(bare).disabled).toBe(true);
+    const set = render("unlocked");
+    expect(set.querySelector('[data-tool-login="no-passphrase"]')).toBeNull();
+    expect(save(set).disabled).toBe(false);
+  });
+});

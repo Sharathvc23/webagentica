@@ -368,7 +368,17 @@ export function toolStaleness(plan: RunPlan, evaluation: RegistryEvaluation | nu
     const live = tool.binding;
     if (live.binding_id !== binding.binding_id) reasons.push(reason("tool_binding_replaced", `A different implementation now satisfies ${toolId}.`, toolId));
     else if (live.binding_sha256 !== binding.binding_sha256) {
-      reasons.push(reason("tool_binding_changed", `The host implementation of ${toolId} changed after this plan was prepared, so it is no longer the one that was approved.`, toolId));
+      // The one change a person makes themselves, in Settings → Services: a tool login saved or
+      // removed. Same implementation, different credential, so the plan is still stale (sending a
+      // login is part of what was approved), but the reason names what they did and what to press.
+      const where = live.endpoint_origin ?? toolId;
+      if (live.credentials_required !== binding.credentials_required) {
+        reasons.push(reason("tool_login_changed", live.credentials_required
+          ? `A login for ${where} was saved after this run was set up, and this plan would run without it. Press "Use the saved login" to prepare the run again with the same choices.`
+          : `The login for ${where} was removed after this run was set up. Press "Use the saved login" to prepare the run again without it.`, toolId));
+      } else {
+        reasons.push(reason("tool_binding_changed", `The host implementation of ${toolId} changed after this plan was prepared, so it is no longer the one that was approved.`, toolId));
+      }
     }
     if (tool.contract_sha256 !== binding.contract_sha256) reasons.push(reason("tool_contract_changed", `The contract ${toolId} was matched against is no longer the current one.`, toolId));
     if (tool.status === TOOL_UNAVAILABLE) reasons.push(reason("tool_unavailable", `The host implementation of ${toolId} is no longer usable.`, toolId));

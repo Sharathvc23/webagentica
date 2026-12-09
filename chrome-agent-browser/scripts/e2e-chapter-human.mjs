@@ -46,6 +46,7 @@ const args = {
   question: "How do I join the Bay Area chapter, and what will the chapter know about me?",
   outDir: null,
   noLogin: false,
+  loginLate: false,
 };
 for (let index = 2; index < process.argv.length; index += 1) {
   const argument = process.argv[index];
@@ -55,6 +56,8 @@ for (let index = 2; index < process.argv.length; index += 1) {
   else if (argument === "--question") args.question = process.argv[(index += 1)];
   else if (argument === "--out-dir") args.outDir = resolve(process.argv[(index += 1)]);
   else if (argument === "--no-login") args.noLogin = true;
+  else if (argument === "--login-late") args.loginLate = true;
+  else if (argument === "--same-page") args.samePage = true;
   else {
     console.error(`unknown argument ${argument}`);
     process.exit(2);
@@ -202,7 +205,12 @@ async function main() {
     await shot("2-model");
 
     // 3. Tool login: Settings → Services.
-    if (!args.noLogin) {
+    const saveLogin = async () => {
+      if (!(await js(`__ab.labels().includes("Services")`))) {
+        await cdp.waitFor(page, `(() => { const a = [...document.querySelectorAll("nav a, aside a, a")].find((x) => x.textContent.trim() === "Settings"); if (!a) return false; a.click(); return true; })()`, "the sidebar's Settings link", 20_000);
+        report.clicks.push("sidebar: Settings");
+        await sleep(800);
+      }
       await press("Services");
       await type('input[name="tool-login-origin"]', "https://runtime.stellarminds.ai", "service origin");
       await type('input[name="tool-login-token"]', process.env.CHAPTER_TOKEN, "login token");
@@ -210,101 +218,149 @@ async function main() {
       await cdp.waitFor(page, `__ab.body().includes("login saved")`, "the login to be listed", 20_000);
       check("login", "listed by origin with 'login saved'", await js(`__ab.body().includes("https://runtime.stellarminds.ai")`));
       await shot("3-tool-login");
-    }
+        };
+    if (!args.noLogin && !args.loginLate) await saveLogin();
 
-    // 4. Back to the start page (the sidebar's Open), then the chapter's page.
-    await cdp.waitFor(page, `(() => { const a = [...document.querySelectorAll("nav a, aside a, a")].find((x) => x.textContent.trim() === "Open"); if (!a) return false; a.click(); return true; })()`, "the sidebar's Open link", 20_000);
-    report.clicks.push("sidebar: Open");
-    await sleep(800);
-    await type('input[name="package-url"]', args.site, "address bar");
-    await press("Open", `document.querySelector("form.ab-address")`);
-    const candidate = await cdp.waitFor(page, `__ab.text(".ab-candidate code")`, "the website card", 60_000);
-    check("discovery", "the chapter page advertises its package", candidate === `${site.origin}/agent.pkg`, candidate);
-    await shot("4-discovered");
-    await press("Inspect agent package");
-    const sessionId = await cdp.waitFor(page, `__ab.session()`, "the agent page", 60_000);
-    const pageHtml = await (await fetch(args.site)).text();
-    const named = /sha256:[0-9a-f]{64}/u.exec(pageHtml)?.[0] ?? null;
-    // The extension shows the signer key shortened next to Trust (sha256:<12 hex>…<4 hex>); the full
-    // value is under Technical details. A person compares the two ends with the page's full value.
-    const shownKey = await js(`(__ab.body().match(/Signer key\\s+(sha256:[0-9a-f]+…[0-9a-f]+)/) || [])[1] || null`);
-    report.steps.inspect = { pageFingerprint: named, shownNextToTrust: shownKey };
-    const [head, tail] = (shownKey ?? "").split("…");
-    check("inspect", "the shortened key shown next to Trust matches both ends of the fingerprint the chapter page names", named !== null && Boolean(head) && Boolean(tail) && named.startsWith(head) && named.endsWith(tail), report.steps.inspect);
-    report.findings.push("The extension shows the signer key shortened (sha256:3e3f7dc4be4d2…688a) beside 'Trust this publisher key'; the /agent page prints all 64 hex digits. A person can only compare the two ends unless they open Technical details.");
-    await shot("5-inspected");
-    await press("Trust this publisher key", `document.querySelector(".ab-pin")`);
-    await press("Press again to trust this key", `document.querySelector(".ab-pin")`);
-    await cdp.waitFor(page, `__ab.trust() === "trusted"`, "the trusted agent page");
-    check("trust", "two presses trust the key", true);
-
-    // 5. Use this agent; approve the tool the way a person would if the plan asks.
-    await press("Use this agent", "document", 30_000);
-    await sleep(2500);
-    let authorization = await js(`__ab.read({ type: "authorization.get", sessionId: ${JSON.stringify(sessionId)} }).then((r) => r.ok ? r.result : null)`);
-    const planReady = (a) => a?.run_plan?.preflight?.ready === true && (a.run_plan.run_plan.tool_bindings ?? []).some((b) => b.tool_id === "ask-chapter");
-    if (!planReady(authorization)) {
-      report.findings.push("After 'Use this agent' the plan did not bind ask-chapter by itself; the person has to open 'Customize your settings' and approve the tool.");
-      await shot("6a-before-customize");
-      if (await js(`__ab.click("Customize your settings")`)) report.clicks.push("Customize your settings");
+    const openAndRun = async (withLogin, tag) => {
+      // 4. Back to the start page (the sidebar's Open), then the chapter's page.
+      await cdp.waitFor(page, `(() => { const a = [...document.querySelectorAll("nav a, aside a, a")].find((x) => x.textContent.trim() === "Open"); if (!a) return false; a.click(); return true; })()`, "the sidebar's Open link", 20_000);
+      report.clicks.push("sidebar: Open");
       await sleep(800);
-      const ticked = await js(`(() => {
-        const boxes = [...document.querySelectorAll('input[type="checkbox"]')].filter((b) => (b.closest("label, li, div")?.textContent || "").includes("ask-chapter"));
-        boxes.forEach((b) => { if (!b.checked) b.click(); });
-        return boxes.length;
-      })()`);
-      report.clicks.push(`tick ask-chapter (${ticked})`);
-      await shot("6b-customize");
-      await press("Authorize with these settings");
-      authorization = await cdp.waitFor(page, `__ab.read({ type: "authorization.get", sessionId: ${JSON.stringify(sessionId)} }).then((r) => r.ok && r.result.run_plan ? r.result : null)`, "the run plan", 120_000, 500);
-    }
-    const binding = authorization?.run_plan?.run_plan?.tool_bindings?.find((item) => item.tool_id === "ask-chapter") ?? null;
-    report.steps.authorize = { ready: authorization?.run_plan?.preflight?.ready ?? null, binding: binding ? { credentials_required: binding.credentials_required, credentials_configured: binding.credentials_configured } : null };
-    if (args.noLogin) check("authorize", "the plan binds ask-chapter (with no login configured)", Boolean(binding), report.steps.authorize);
-    else check("authorize", "the plan is ready and binds ask-chapter with the saved login", authorization?.run_plan?.preflight?.ready === true && binding?.credentials_configured === true, report.steps.authorize);
-    await shot("6-authorized");
-
-    // 6. The question → Run.
-    const field = await cdp.waitFor(page, `document.querySelector("textarea#ab-field-question") ? "textarea#ab-field-question" : document.querySelector("input#ab-field-question") ? "input#ab-field-question" : null`, "the question field", 30_000);
-    await type(field, args.question, "question");
-    const runButton = await cdp.waitFor(page, `(() => { const b = __ab.runButton(); return b && !b.disabled ? b : null; })()`, "Run enabled", 60_000).catch(async (error) => {
-      report.findings.push(`Run stayed disabled: ${JSON.stringify(await js("__ab.runButton()"))}`);
-      throw error;
-    });
-    report.steps.runButton = runButton;
-    await js(`document.querySelector(".ab-run-button").click(); true`);
-    report.clicks.push("Run");
-    const summary = await cdp.waitFor(page, `__ab.read({ type: "run.list", sessionId: ${JSON.stringify(sessionId)} }).then((r) => r.ok && r.result.runs[0] ? r.result.runs[0] : null)`, "the run record", 60_000);
-    const status = await cdp.waitFor(page, `__ab.read({ type: "run.get", runId: ${JSON.stringify(summary.runId)} }).then((r) => r.ok && r.result && ["completed", "failed", "cancelled", "interrupted"].includes(r.result.status) ? r.result.status : null)`, "the run to settle", RUN_TIMEOUT_MS, 1000);
-    await cdp.waitFor(page, `(() => { const s = __ab.runState(); return s && s !== "running" && s !== "idle" ? s : null; })()`, "the page to show the result", 30_000);
-    await sleep(2500);
-    await shot("7-result");
-    const record = (await js(`__ab.read({ type: "run.get", runId: ${JSON.stringify(summary.runId)} })`)).result;
-    const visible = await js(`__ab.body()`);
-    report.steps.run = { runId: summary.runId, status, errorCode: record.errorCode ?? null, failure: record.failure ?? null, visibleOutcome: scrub(visible).split("\n").filter((line) => /Not logged in|A tool failed|Run completed|tool_|HTTP/u.test(line)).slice(0, 8) };
-    if (args.noLogin) {
-      check("run", "the run fails", status === "failed", status);
-      check("run", "the run view says plainly that the tool's site wanted a login", visible.includes("Not logged in: the tool's site answered HTTP 401"), report.steps.run.visibleOutcome);
-    } else {
-      const bundle = (await js(`__ab.read({ type: "run.export", runId: ${JSON.stringify(summary.runId)} })`)).result;
-      const runDir = join(outDir, "run");
-      mkdirSync(runDir, { recursive: true });
-      for (const entry of bundle.entries) {
-        const body = Buffer.from(entry.base64, "base64");
-        if (SECRETS.some((secret) => body.toString("utf8").includes(secret))) throw new Error(`a secret appears in the exported ${entry.name}`);
-        const path = join(runDir, entry.name);
-        mkdirSync(dirname(path), { recursive: true });
-        writeFileSync(path, body);
+      await type('input[name="package-url"]', args.site, "address bar");
+      await press("Open", `document.querySelector("form.ab-address")`);
+      const candidate = await cdp.waitFor(page, `__ab.text(".ab-candidate code")`, "the website card", 60_000);
+      check("discovery", "the chapter page advertises its package", candidate === `${site.origin}/agent.pkg`, candidate);
+      await shot(tag + "4-discovered");
+      await press("Inspect agent package");
+      const sessionId = await cdp.waitFor(page, `__ab.session()`, "the agent page", 60_000);
+      const pageHtml = await (await fetch(args.site)).text();
+      const named = /sha256:[0-9a-f]{64}/u.exec(pageHtml)?.[0] ?? null;
+      // The extension shows the signer key shortened next to Trust (sha256:<12 hex>…<4 hex>); the full
+      // value is under Technical details. A person compares the two ends with the page's full value.
+      const shownKey = await js(`(__ab.body().match(/Signer key\\s+(sha256:[0-9a-f]+…[0-9a-f]+)/) || [])[1] || null`);
+      report.steps.inspect = { pageFingerprint: named, shownNextToTrust: shownKey };
+      const [head, tail] = (shownKey ?? "").split("…");
+      check("inspect", "the shortened key shown next to Trust matches both ends of the fingerprint the chapter page names", named !== null && Boolean(head) && Boolean(tail) && named.startsWith(head) && named.endsWith(tail), report.steps.inspect);
+      report.findings.push("The extension shows the signer key shortened (sha256:3e3f7dc4be4d2…688a) beside 'Trust this publisher key'; the /agent page prints all 64 hex digits. A person can only compare the two ends unless they open Technical details.");
+      await shot(tag + "5-inspected");
+      if ((await js(`__ab.trust()`)) !== "trusted") {
+        await press("Trust this publisher key", `document.querySelector(".ab-pin")`);
+        await press("Press again to trust this key", `document.querySelector(".ab-pin")`);
+        await cdp.waitFor(page, `__ab.trust() === "trusted"`, "the trusted agent page");
       }
-      const answer = bundle.entries.find((entry) => entry.name.endsWith("answer.md"));
-      const source = bundle.entries.find((entry) => entry.name.endsWith("source.json"));
-      report.steps.run.answer = answer ? Buffer.from(answer.base64, "base64").toString("utf8") : null;
-      report.steps.run.source = source ? JSON.parse(Buffer.from(source.base64, "base64").toString("utf8")) : null;
-      const src = report.steps.run.source;
-      check("run", "the run completed", status === "completed", { errorCode: record.errorCode, failure: record.failure });
-      check("run", "the answer names the Bay Area chapter's did", src?.chapter?.did === "did:key:z6Mkjg3ysZDe5WN8cBuvVxno36gPje6n3NeRHJUPp3thWi6x", src?.chapter);
-      check("run", "the facts were read live", src?.facts?.source === "live", src?.facts);
-      check("run", "the answer carries a 32-hex trace id", /^[0-9a-f]{32}$/u.test(src?.trace_id ?? ""), src?.trace_id);
+      check("trust", "two presses trust the key", true);
+
+      // 5. Use this agent; approve the tool the way a person would if the plan asks.
+      await press("Use this agent", "document", 30_000);
+      await sleep(2500);
+      let authorization = await js(`__ab.read({ type: "authorization.get", sessionId: ${JSON.stringify(sessionId)} }).then((r) => r.ok ? r.result : null)`);
+      const planReady = (a) => a?.run_plan?.preflight?.ready === true && (a.run_plan.run_plan.tool_bindings ?? []).some((b) => b.tool_id === "ask-chapter");
+      if (!planReady(authorization)) {
+        report.findings.push("After 'Use this agent' the plan did not bind ask-chapter by itself; the person has to open 'Customize your settings' and approve the tool.");
+        await shot(tag + "6a-before-customize");
+        if (await js(`__ab.click("Customize your settings")`)) report.clicks.push("Customize your settings");
+        await sleep(800);
+        const ticked = await js(`(() => {
+          const boxes = [...document.querySelectorAll('input[type="checkbox"]')].filter((b) => (b.closest("label, li, div")?.textContent || "").includes("ask-chapter"));
+          boxes.forEach((b) => { if (!b.checked) b.click(); });
+          return boxes.length;
+        })()`);
+        report.clicks.push(`tick ask-chapter (${ticked})`);
+        await shot(tag + "6b-customize");
+        await press("Authorize with these settings");
+        authorization = await cdp.waitFor(page, `__ab.read({ type: "authorization.get", sessionId: ${JSON.stringify(sessionId)} }).then((r) => r.ok && r.result.run_plan ? r.result : null)`, "the run plan", 120_000, 500);
+      }
+      const binding = authorization?.run_plan?.run_plan?.tool_bindings?.find((item) => item.tool_id === "ask-chapter") ?? null;
+      report.steps[`authorize${tag}`] = { ready: authorization?.run_plan?.preflight?.ready ?? null, binding: binding ? { credentials_required: binding.credentials_required, credentials_configured: binding.credentials_configured } : null };
+      if (!withLogin) check(`authorize${tag}`, "the plan binds ask-chapter (with no login configured)", Boolean(binding), report.steps[`authorize${tag}`]);
+      else check(`authorize${tag}`, "the plan is ready and binds ask-chapter with the saved login", authorization?.run_plan?.preflight?.ready === true && binding?.credentials_configured === true, report.steps[`authorize${tag}`]);
+      await shot(tag + "6-authorized");
+
+      // 6. The question → Run.
+      const field = await cdp.waitFor(page, `document.querySelector("textarea#ab-field-question") ? "textarea#ab-field-question" : document.querySelector("input#ab-field-question") ? "input#ab-field-question" : null`, "the question field", 30_000);
+      await type(field, args.question, "question");
+      const runButton = await cdp.waitFor(page, `(() => { const b = __ab.runButton(); return b && !b.disabled ? b : null; })()`, "Run enabled", 60_000).catch(async (error) => {
+        report.findings.push(`Run stayed disabled: ${JSON.stringify(await js("__ab.runButton()"))}`);
+        throw error;
+      });
+      report.steps.runButton = runButton;
+      await js(`document.querySelector(".ab-run-button").click(); true`);
+      report.clicks.push("Run");
+      const summary = await cdp.waitFor(page, `__ab.read({ type: "run.list", sessionId: ${JSON.stringify(sessionId)} }).then((r) => r.ok && r.result.runs[0] ? r.result.runs[0] : null)`, "the run record", 60_000);
+      const status = await cdp.waitFor(page, `__ab.read({ type: "run.get", runId: ${JSON.stringify(summary.runId)} }).then((r) => r.ok && r.result && ["completed", "failed", "cancelled", "interrupted"].includes(r.result.status) ? r.result.status : null)`, "the run to settle", RUN_TIMEOUT_MS, 1000);
+      await cdp.waitFor(page, `(() => { const s = __ab.runState(); return s && s !== "running" && s !== "idle" ? s : null; })()`, "the page to show the result", 30_000);
+      await sleep(2500);
+      await shot(tag + "7-result");
+      const record = (await js(`__ab.read({ type: "run.get", runId: ${JSON.stringify(summary.runId)} })`)).result;
+      const visible = await js(`__ab.body()`);
+      report.steps[`run${tag}`] = { runId: summary.runId, status, errorCode: record.errorCode ?? null, failure: record.failure ?? null, visibleOutcome: scrub(visible).split("\n").filter((line) => /Not logged in|A tool failed|Run completed|tool_|HTTP/u.test(line)).slice(0, 8) };
+      if (!withLogin) {
+        check(`run${tag}`, "the run fails", status === "failed", status);
+        check(`run${tag}`, "the run view says plainly that the tool's site wanted a login", visible.includes("Not logged in: the tool's site answered HTTP 401"), report.steps[`run${tag}`].visibleOutcome);
+      } else {
+        const bundle = (await js(`__ab.read({ type: "run.export", runId: ${JSON.stringify(summary.runId)} })`)).result;
+        const runDir = join(outDir, `run${tag}`);
+        mkdirSync(runDir, { recursive: true });
+        for (const entry of bundle.entries) {
+          const body = Buffer.from(entry.base64, "base64");
+          if (SECRETS.some((secret) => body.toString("utf8").includes(secret))) throw new Error(`a secret appears in the exported ${entry.name}`);
+          const path = join(runDir, entry.name);
+          mkdirSync(dirname(path), { recursive: true });
+          writeFileSync(path, body);
+        }
+        const answer = bundle.entries.find((entry) => entry.name.endsWith("answer.md"));
+        const source = bundle.entries.find((entry) => entry.name.endsWith("source.json"));
+        report.steps[`run${tag}`].answer = answer ? Buffer.from(answer.base64, "base64").toString("utf8") : null;
+        report.steps[`run${tag}`].source = source ? JSON.parse(Buffer.from(source.base64, "base64").toString("utf8")) : null;
+        const src = report.steps[`run${tag}`].source;
+        check(`run${tag}`, "the run completed", status === "completed", { errorCode: record.errorCode, failure: record.failure });
+        check(`run${tag}`, "the answer names the Bay Area chapter's did", src?.chapter?.did === "did:key:z6Mkjg3ysZDe5WN8cBuvVxno36gPje6n3NeRHJUPp3thWi6x", src?.chapter);
+        check(`run${tag}`, "the facts were read live", src?.facts?.source === "live", src?.facts);
+        check(`run${tag}`, "the answer carries a 32-hex trace id", /^[0-9a-f]{32}$/u.test(src?.trace_id ?? ""), src?.trace_id);
+      }
+    };
+    if (args.loginLate) {
+      // The order a person meets it in: run, read "Not logged in", save the login, use the agent again, run.
+      await openAndRun(false, "a-");
+      await saveLogin();
+      if (args.samePage) {
+        // The way back a person takes: Library → Open (the failed run) → New run. The plan there was
+        // prepared without the login, so Run is held and the checklist offers "Use the saved login".
+        await cdp.waitFor(page, `(() => { const a = [...document.querySelectorAll("nav a, aside a, a")].find((x) => x.textContent.trim() === "Library"); if (!a) return false; a.click(); return true; })()`, "Library", 20_000);
+        report.clicks.push("sidebar: Library");
+        await sleep(1500);
+        await cdp.waitFor(page, `(() => { const b = [...document.querySelectorAll("button, a")].find((x) => x.textContent.trim() === "Open" && (x.closest("li, tr, section, div")?.textContent || "").includes("Chapter")); if (!b) return false; b.click(); return true; })()`, "the agent's Open in the Library", 20_000);
+        report.clicks.push("Library: Open");
+        await sleep(2500);
+        await press("New run");
+        await sleep(2500);
+        const held = await js("__ab.runButton()");
+        const line = await js(`document.querySelector('[data-check="tools"]')?.textContent ?? null`);
+        report.steps.samePage = { held, line };
+        check("same-page", "Run is held, and the checklist says a login was saved after the run was set up", held?.disabled === true && /A login for https:\/\/runtime\.stellarminds\.ai was saved after this run was set up/u.test(line ?? ""), report.steps.samePage);
+        await shot("c-held");
+        await press("Use the saved login");
+        const bound = await cdp.waitFor(page, `__ab.read({ type: "authorization.get", sessionId: __ab.session() }).then((r) => { const b = r.ok ? (r.result.run_plan?.run_plan.tool_bindings ?? []).find((x) => x.tool_id === "ask-chapter") : null; return b && b.credentials_configured ? b : null; })`, "the plan prepared again with the login", 60_000, 500);
+        check("same-page", "one press prepares the plan again with the saved login", bound?.credentials_required === true, { credentials_required: bound?.credentials_required, credentials_configured: bound?.credentials_configured });
+        await shot("c-relogin");
+        const field = await cdp.waitFor(page, `document.querySelector("textarea#ab-field-question") ? "textarea#ab-field-question" : document.querySelector("input#ab-field-question") ? "input#ab-field-question" : null`, "the question field", 30_000);
+        await type(field, args.question, "question");
+        await cdp.waitFor(page, `(() => { const b = __ab.runButton(); return b && !b.disabled ? b : null; })()`, "Run enabled", 60_000);
+        await js(`document.querySelector(".ab-run-button").click(); true`);
+        report.clicks.push("Run");
+        const sessionId = await js("__ab.session()");
+        const latest = await cdp.waitFor(page, `__ab.read({ type: "run.list", sessionId: ${JSON.stringify(sessionId)} }).then((r) => r.ok && r.result.runs.length >= 2 ? r.result.runs[0] : null)`, "the second run record", 60_000);
+        const status = await cdp.waitFor(page, `__ab.read({ type: "run.get", runId: ${JSON.stringify(latest.runId)} }).then((r) => r.ok && r.result && ["completed", "failed", "cancelled", "interrupted"].includes(r.result.status) ? r.result.status : null)`, "the run to settle", RUN_TIMEOUT_MS, 1000);
+        await sleep(2500);
+        await shot("c-result");
+        const record = (await js(`__ab.read({ type: "run.get", runId: ${JSON.stringify(latest.runId)} })`)).result;
+        report.steps.samePageRun = { runId: latest.runId, status, errorCode: record.errorCode ?? null, failure: record.failure ?? null };
+        check("same-page", "the run completed with the saved login", status === "completed", report.steps.samePageRun);
+      } else {
+        await openAndRun(true, "b-");
+      }
+    } else {
+      await openAndRun(!args.noLogin, "");
     }
     report.passed = report.failures.length === 0;
   } catch (error) {

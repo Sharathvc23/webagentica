@@ -231,6 +231,11 @@ describe("preflight: the plan is frozen, readiness is not", () => {
     expect(codes(check(w, { toolEvaluation: await mutate((raw) => (find(raw, "search-flights").id = "chrome:json_http:search-flights:2")) }))).toEqual([["tool_binding_replaced", "search-flights"]]);
     expect(codes(check(w, { toolEvaluation: await mutate((raw) => ((find(raw, "search-flights").limits as JsonObject).timeout_seconds = 30)) }))).toEqual([["tool_binding_changed", "search-flights"]]);
     expect(codes(check(w, { toolEvaluation: await mutate((raw) => (find(raw, "search-flights").available = false)) }))).toEqual([["tool_unavailable", "search-flights"]]);
+    // A tool login saved after preparation (Settings → Services): the binding's digest moves, and
+    // the reason names the login and the button, not "the implementation changed".
+    const loggedIn = check(w, { toolEvaluation: await mutate((raw) => (find(raw, "search-flights").credentials = { required: true, configured: true, source: "settings:tool-login:flights.example" })) });
+    expect(codes(loggedIn)).toEqual([["tool_login_changed", "search-flights"]]);
+    expect(loggedIn.stale_reasons[0]!.message).toMatch(/^A login for https:\/\/\S+ was saved after this run was set up.*"Use the saved login"/u);
     // A changed endpoint path: a different digest and an incompatible verdict.
     const moved = await mutate((raw) => ((find(raw, "search-flights").endpoint as JsonObject).path = "/api/v2/search_flights"));
     expect(codes(check(w, { toolEvaluation: moved }))).toEqual([
